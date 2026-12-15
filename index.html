@@ -339,12 +339,16 @@ textarea:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0
  </section>
 
  <section data-view="add-data" hidden>
-  <div class="ph"><div><h2>Add data</h2><p>Your Claude turns your file into an import file. You paste it here, check the preview, and confirm.</p></div></div>
+  <div class="ph"><div><h2>Add data</h2><p>Give your file to your Claude with one of the prompts below. It uploads by itself when it can, or gives you a file to import here.</p></div></div>
   <div class="steps">
    <div class="card"><b><i>1</i>Copy a prompt</b><p>Pick the job below and copy its prompt.</p></div>
-   <div class="card"><b><i>2</i>Ask your Claude</b><p>Paste the prompt into any Claude and attach your test case file or bug report. It gives back an import file.</p></div>
-   <div class="card"><b><i>3</i>Paste it here</b><p>Paste the file's text into the Import box (or choose the file) and click Check.</p></div>
-   <div class="card"><b><i>4</i>Check and confirm</b><p>The preview shows what's new, what changes and any errors. Nothing is saved until you confirm.</p></div>
+   <div class="card"><b><i>2</i>Ask your Claude</b><p>Paste the prompt into any Claude and attach your test case file or bug report. Give it your upload key when it asks.</p></div>
+   <div class="card"><b><i>3</i>Check its preview</b><p>Claude shows what's new, what changes and any errors. Nothing is saved until you say yes.</p></div>
+   <div class="card"><b><i>4</i>Done, or import</b><p>If your Claude can't reach the tracker, it gives you an import file. Paste it into the Import box below.</p></div>
+  </div>
+  <div class="card pad" style="margin-bottom:14px">
+   <div class="ph" style="margin:0"><div><h3 class="sec">Your upload key</h3><p class="hint" style="margin:0">Lets your Claude save to the tracker as you. Treat it like your PIN: only give it to your own Claude, never share it or put it in a file. If your access is switched off or your PIN changes, the key stops working.</p></div><span class="sp"></span><button class="btn dark" id="key-copy">Copy my upload key</button></div>
+   <label class="field" for="key-box" id="key-wrap" hidden style="margin:12px 0 0">Your browser blocked copying. Select the key below and copy it yourself (Ctrl+C):<input id="key-box" readonly></label>
   </div>
   <div class="card" id="prompts"></div>
   <div class="card pad" style="margin-top:14px" id="imp">
@@ -454,6 +458,7 @@ $("na-out").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, async user => {
   for (const u of subs) u(); subs = []; got = {}; for (const k of COLS) S[k] = []; ME = null;
+  $("key-box").value = ""; $("key-wrap").hidden = true;
   if (!user) { gate("gate-login"); return; }
   gate("gate-wait");
   const email = (user.email || "").toLowerCase();
@@ -712,19 +717,35 @@ function activity(){
 }
 
 /* ---------- prompts ---------- */
-const COMMON = `Turn the file I attach into an import file for our team's test tracker. Don't contact any website. Just make the file.
+const UPLOADER = new URL("tracker_upload.py", location.href).href;
+const COMMON = () => `Help me add data to our team's test tracker.
 
-OUTPUT
-- One JSON file named tracker-import.json (or one JSON code block I can copy). Nothing else inside it.
-- Its shape is exactly: {"type": "<TYPE>", "items": [ ... ]}
+STEP 1 - MY FILE
+- Use the file I attached. If you can't open or read it, ask me to share it again or paste its text. Never guess what's in it.
 
-RULES
-1. Copy text from my file word for word. Never invent steps, results, values or IDs.
-2. Use only the allowed values listed below, spelled exactly the same.
-3. Dates as YYYY-MM-DD.
-4. Keep IDs from my file as they are. The tracker adds my initials to them. If an item has no ID, leave "id" out.
-5. If a required value is missing or unclear, ask me before making the file.
-6. After the file, list anything you skipped and why.
+STEP 2 - BUILD THE DATA
+- Turn it into exactly this shape: {"type": "<TYPE>", "items": [ ... ]} (details below).
+- Copy text from my file word for word. Never invent steps, results, values or IDs.
+- Use only the allowed values listed below, spelled exactly the same. Dates as YYYY-MM-DD.
+- Keep IDs from my file as they are. The tracker adds my initials to them. If an item has no ID, leave "id" out.
+- If a required value is missing or unclear, ask me first.
+
+STEP 3 - UPLOAD IT, OR GIVE ME THE FILE
+A. If you can run Python and reach the internet:
+   1. Download ${UPLOADER}
+   2. Save the data as tracker-import.json
+   3. Ask me for my upload key. Use it only in the command below. Never write it into a file, never show it back to me.
+   4. Run (key in the TRACKER_KEY environment variable):
+        Mac/Linux:   TRACKER_KEY="<my key>" python tracker_upload.py tracker-import.json
+        Windows:     $env:TRACKER_KEY="<my key>"; python tracker_upload.py tracker-import.json
+      This only checks and shows the tracker's preview. Show me that preview exactly as printed.
+   5. Only if I say yes, run the same command again with --save at the end, and tell me what it printed.
+B. If you can't download or run it, or it prints CANNOT_REACH_TRACKER:
+   give me tracker-import.json (or one JSON code block I can copy) and tell me:
+   "Paste this into the Import box on the tracker's Add data page, click Check, then Confirm."
+
+Never delete anything and never change anything except what's in my file.
+At the end, list anything you skipped and why.
 `;
 const P = {
  coverage:{t:"Add areas and screens", d:"Builds the coverage list: the areas and screens the team plans to test. Attach a test plan or a list of screens.", b:`TYPE: "coverage"
@@ -788,7 +809,12 @@ Each item:
 - "severity", "priority": only if I ask to change them
 - "comment": text to add as a comment (optional)
 Example: {"type": "bugupdate", "items": [{"id": "BUG-01", "status": "Fixed", "comment": "Fixed in build 1.4.2."}]}`}};
-function promptText(k){ return COMMON + "\n" + P[k].b + "\n"; }
+function promptText(k){ return COMMON() + "\n" + P[k].b + "\n"; }
+$("key-copy").addEventListener("click", async () => {
+  const u = auth.currentUser; if (!u || !u.refreshToken) { toast("Sign in again, then copy your key."); return; }
+  try { await navigator.clipboard.writeText(u.refreshToken); $("key-wrap").hidden = true; toast("Upload key copied. Give it only to your own Claude."); }
+  catch (e) { $("key-box").value = u.refreshToken; $("key-wrap").hidden = false; $("key-box").focus(); $("key-box").select(); }
+});
 function fillPrompts(){
   $("prompts").innerHTML = Object.entries(P).map(([k, p]) => `<div class="pr"><div class="hd"><div><h3>${p.t}</h3><p>${p.d}</p></div><button class="btn dark" data-copy="${k}">Copy prompt</button></div><details><summary>Show the prompt</summary><pre id="pre-${k}"></pre></details></div>`).join("");
   for (const k in P) $("pre-" + k).textContent = promptText(k);
