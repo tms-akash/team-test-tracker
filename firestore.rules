@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Who is asking
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function memberDoc() { return /databases/$(database)/documents/members/$(myEmail()); }
+    function isMember() { return signedIn() && exists(memberDoc()) && get(memberDoc()).data.active == true; }
+    function isAdmin() { return isMember() && get(memberDoc()).data.role == 'admin'; }
+
+    // Every save must carry the signed-in person's own email
+    function stampedByMe() { return request.resource.data.updatedByEmail == myEmail(); }
+
+    // Team list: everyone on it can read it; only admins add or change people
+    match /members/{email} {
+      allow read: if isMember() || (signedIn() && email == myEmail());
+      allow create, update: if isAdmin()
+        && email == email.lower()
+        && request.resource.data.email == email
+        && request.resource.data.role in ['admin', 'member']
+        && request.resource.data.active is bool
+        // an admin can't lock themselves out or remove their own admin role
+        && !(email == myEmail() && (request.resource.data.role != 'admin' || request.resource.data.active != true));
+      allow delete: if false;   // deactivate instead, so past work keeps its owner
+    }
+
+    // Coverage, test cases and bugs: members read and save; only admins delete
+    match /coverage/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && stampedByMe();
+      allow delete: if isAdmin();
+    }
+    match /tests/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && stampedByMe();
+      allow delete: if isAdmin();
+    }
+    match /bugs/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && stampedByMe();
+      allow delete: if isAdmin();
+    }
+
+    // Activity log: add-only, nobody edits or deletes it
+    match /log/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.byEmail == myEmail();
+      allow update, delete: if false;
+    }
+
+    // Anything else is closed
+  }
+}

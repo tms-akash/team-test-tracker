@@ -4,16 +4,1028 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Test Tracker</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f5f7;color:#16181d;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 32px;max-width:420px;text-align:center}
-.logo{width:40px;height:40px;border-radius:10px;background:#ea0a2a;color:#fff;font-weight:700;display:grid;place-items:center;margin:0 auto 12px}
-h1{font-size:20px;margin:0 0 6px}
-p{margin:0;color:#6b7280}
+:root{color-scheme:light;
+--font:"IBM Plex Sans",ui-sans-serif,system-ui,"Segoe UI",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+--bg:#f4f5f7;--card:#fff;--ink:#16181d;--ink2:#454b57;--mute:#6b7280;--line:#e5e7eb;--line2:#cdd1d8;--hover:#f6f7f9;
+--brand:#ea0a2a;--brand-soft:#fde7ea;--sel:#eef3ff;--sel-line:#2f6fed;
+--pass:#0f7b45;--pass-bg:#e3f5ea;--pass-fill:#18a058;
+--fail:#b42318;--fail-bg:#fde8e7;--fail-fill:#d92d20;
+--block:#8a4b00;--block-bg:#fff1d6;--block-fill:#f0a020;
+--na:#4a505c;--na-bg:#eef0f3;--na-fill:#8a919e;--none-fill:#e3e6eb;
+--r:8px;--r-lg:12px;--top:56px;--gut:clamp(12px,1.6vw,24px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--top) + 16px)}
+body{margin:0;font:14.5px/1.5 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sel-line);outline-offset:2px}
+a{color:var(--sel-line)}
+
+/* sign in */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gate .card{width:min(100%,400px);padding:28px 28px 24px}
+.gate .logo{width:40px;height:40px;font-size:17px;margin-bottom:14px}
+.gate h1{margin:0 0 2px;font-size:20px}
+.gate p{margin:0 0 18px;color:var(--mute);font-size:13.5px}
+.field{display:grid;gap:4px;font-size:12.5px;color:var(--ink2);font-weight:600;margin-bottom:12px}
+.field input,.field select{height:40px;padding:0 12px;font-size:16px;font-weight:400;border:1px solid var(--line2);border-radius:var(--r);background:#fff;color:var(--ink)}
+.field input:focus,.field select:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0}
+.err{color:var(--fail);font-size:13px;margin:4px 0 10px;min-height:1em}
+.gate .btn{width:100%;justify-content:center;height:42px}
+
+/* header with page tabs */
+.top{position:sticky;top:0;z-index:30;min-height:var(--top);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:stretch;gap:16px;padding:0 var(--gut)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+.tabs{display:flex;gap:2px;align-items:stretch;overflow-x:auto;flex:1 1 auto;scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:44px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a:hover{color:var(--ink);background:var(--hover)}
+.tabs a[aria-current=page]{color:var(--brand);border-bottom-color:var(--brand)}
+.tabs a b{font-size:11.5px;font-weight:600;background:var(--bg);color:var(--ink2);border-radius:10px;padding:1px 7px}
+.tabs a b:empty{display:none}
+.tabs a[aria-current=page] b{background:var(--brand-soft);color:var(--brand)}
+.who{display:flex;align-items:center;gap:10px;flex:none;font-size:13px}
+.who .av{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11.5px;font-weight:700}
+.who .nm{font-weight:600;line-height:1.2}
+.who .rl{display:block;font-size:11.5px;color:var(--mute);font-weight:500}
+@media(max-width:900px){.top{flex-wrap:wrap;gap:0 12px;padding-top:8px}.tabs{order:3;flex-basis:100%}.who{margin-left:auto}.who .nm{display:none}}
+
+main{padding:16px var(--gut) 48px;max-width:1600px;margin:0 auto}
+.ph{display:flex;align-items:flex-end;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
+.ph h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.3px}
+.ph p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.ph .sp{flex:1}
+
+/* buttons, tags */
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line2);background:#fff;font-weight:600;font-size:13.5px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.dark:hover{background:#2c3039}
+.btn.red{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--na-bg);color:var(--na)}
+.r-Pass,.s-Closed,.a-new{background:var(--pass-bg);color:var(--pass)}
+.r-Fail,.v-Critical,.v-Major,.s-New,.s-Open,.s-Reopened,.s-In-progress,.a-error{background:var(--fail-bg);color:var(--fail)}
+.r-Blocked,.v-Minor,.s-Fixed,.s-Retest,.a-update{background:var(--block-bg);color:var(--block)}
+.v-Critical{background:var(--fail-fill);color:#fff}
+.p-High{background:var(--ink);color:#fff}
+.p-Medium{background:#e3e6eb;color:var(--ink)}
+.p-Low{background:#fff;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
+.mono{font-family:var(--mono);font-size:12px;color:var(--mute)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
+.pad{padding:16px 18px}
+h3.sec{font-size:14.5px;font-weight:700;margin:0 0 2px}
+.hint{font-size:12.5px;color:var(--mute);margin:0 0 12px}
+.dash{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.dash>*{grid-column:1/-1}
+@media(min-width:1000px){.d-hero{grid-column:span 5}.d-tiles{grid-column:span 7}.d-half{grid-column:span 6}.d-third{grid-column:span 4}}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;height:100%}
+.big{font-size:52px;font-weight:600;letter-spacing:-1.5px;line-height:1}
+.big small{display:block;font-size:13px;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:6px}
+.find{font-size:13.5px;color:var(--ink2);margin:10px 0 0}
+.find b{color:var(--ink)}
+@media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;height:100%}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:12px 14px}
+.tile .l{font-size:12.5px;color:var(--mute);font-weight:500}
+.tile .v{font-size:26px;font-weight:600;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile.warn .v{color:var(--fail)}
+
+/* bars */
+.sbar{display:flex;gap:2px;height:26px;min-width:0}
+.sbar i{border-radius:4px;display:block}
+.sbar.thin{height:8px}.sbar.thin i{border-radius:3px}
+.f-p{background:var(--pass-fill)}.f-f{background:var(--fail-fill)}.f-b{background:var(--block-fill)}.f-x{background:var(--none-fill)}.f-n{background:var(--na-fill)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(90px,220px) minmax(0,1fr) 100px;gap:12px;align-items:center;font-size:13.5px}
+.bar .lbl{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{width:100%;height:260px;display:block}
+
+/* tables */
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t tbody tr:hover td{background:var(--hover)}
+table.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.fixl{margin:0;padding:0;list-style:none}
+.fixl li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.fixl li:first-child{border-top:0}
+.fixl a{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);flex:none}
+.fixl a:hover{color:var(--brand)}
+.ok{color:var(--pass);font-weight:600}
+
+/* toolbar */
+.tools{position:sticky;top:var(--top);z-index:10;background:var(--bg);padding:8px 0;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input[type=search]{flex:1 1 240px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r);background:#fff;font-size:16px}
+.tools input[type=search]:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0}
+.tools select{height:38px;padding:0 30px 0 10px;border:1px solid var(--line2);border-radius:var(--r);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316181d' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;font-weight:500;font-size:14px;max-width:100%}
+.tools .count{color:var(--mute);font-size:12.5px;margin-left:auto}
+@media(max-width:760px){.tools{position:static}}
+
+/* lists */
+.list{overflow:hidden}
+.row{border-bottom:1px solid var(--line);box-shadow:inset 4px 0 0 transparent}
+.row:last-child{border-bottom:0}
+.row.k-Pass,.row.k-Closed{box-shadow:inset 4px 0 0 var(--pass-fill)}
+.row.k-Fail,.row.k-Critical,.row.k-Major{box-shadow:inset 4px 0 0 var(--fail-fill)}
+.row.k-Blocked,.row.k-Minor{box-shadow:inset 4px 0 0 var(--block-fill)}
+.row.k-Low,.row.k-N-A{box-shadow:inset 4px 0 0 var(--na-fill)}
+.row>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:20px 170px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:10px 14px 10px 12px;cursor:pointer;min-height:44px}
+.row>button:hover{background:var(--hover)}
+.row>button:focus-visible{outline:3px solid var(--sel-line);outline-offset:-3px}
+.row.open>button{background:var(--sel)}
+.chev{width:14px;height:14px;color:var(--mute);transition:transform .15s}
+.row.open .chev{transform:rotate(90deg)}
+.rid{font-family:var(--mono);font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.rt{font-weight:600;font-size:14px}
+.rm{display:block;font-size:12.5px;color:var(--mute);font-weight:400;margin-top:1px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+@media(max-width:640px){.row>button{grid-template-columns:20px minmax(0,1fr)}.row>button .rt,.row>button .tags{grid-column:2}.tags{justify-content:flex-start}}
+.det{border-top:1px solid var(--line);padding:16px 18px 18px 46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 28px;background:#fff}
+@media(max-width:640px){.det{padding-left:18px}}
+.det h4{margin:12px 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:600}
+.det p,.det ol{margin:0;font-size:14px}
+.det ol{padding-left:20px}
+.det .wide{grid-column:1/-1}
+.box{border-radius:var(--r);padding:10px 12px}
+.box.exp{background:var(--pass-bg)}
+.box.act{background:var(--fail-bg)}
+.cmt{background:var(--sel);border-radius:var(--r);padding:9px 12px;margin-bottom:6px;font-size:13.5px}
+.note{font-size:12.5px;color:var(--mute)}
+.more{margin-top:12px}
+.mini{display:flex;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:13.5px;text-decoration:none;color:var(--ink)}
+.mini:first-child{border-top:0}
+.mini:hover .mt{color:var(--brand)}
+.mini .mt{flex:1;font-weight:500}
+
+/* coverage */
+.area{margin-bottom:14px;overflow:hidden}
+.ahead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#fbfbfc}
+.ahead h3{margin:0;font-size:14.5px;font-weight:700}
+.ahead .sbar{flex:1;min-width:100px;max-width:260px}
+.ahead span{font-size:12.5px;color:var(--mute);margin-left:auto}
+.scr{display:grid;grid-template-columns:minmax(0,1.3fr) 54px minmax(0,1fr) 170px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+.scr:last-child{border-bottom:0}
+.scr:hover{background:var(--hover)}
+.scr .nm{font-weight:600}
+.scr.nb .nm{color:var(--mute);font-weight:500}
+.scr .pc{font-variant-numeric:tabular-nums;color:var(--ink2);text-align:right}
+.scr .note{text-align:right}
+.warn{color:var(--fail);font-weight:600}
+@media(max-width:640px){.scr{grid-template-columns:minmax(0,1fr) 54px}.scr .sbar{grid-column:1/-1}.scr .note{text-align:left;grid-column:1/-1}}
+.empty{padding:32px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* add data */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:14px}
+.steps .card{padding:14px 16px}
+.steps b{display:flex;align-items:center;gap:8px;font-size:14px}
+.steps b i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.steps p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.pr{padding:14px 18px;border-bottom:1px solid var(--line)}
+.pr:last-child{border-bottom:0}
+.pr .hd{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.pr h3{margin:0;font-size:14.5px;font-weight:700}
+.pr p{margin:3px 0 0;color:var(--mute);font-size:13px}
+details summary{cursor:pointer;color:var(--sel-line);font-weight:600;font-size:13px;margin-top:8px}
+pre{white-space:pre-wrap;background:#f8f9fb;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font:12.5px/1.55 var(--mono);max-height:420px;overflow:auto;color:var(--ink2)}
+textarea{width:100%;min-height:150px;border:1px solid var(--line2);border-radius:var(--r);padding:10px 12px;font:13px/1.5 var(--mono);background:#fff;resize:vertical}
+textarea:focus{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);outline:0}
+.imp-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.sum .tag{height:24px;font-size:12.5px;padding:0 10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
+.cols ul{margin:0;padding-left:20px;font-size:13.5px}
+.cols li{margin:4px 0}
+
+/* team */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:4px 14px;align-items:end}
+.form .btn{height:40px;margin-bottom:12px}
+
+.status{font-size:13px;padding:0 0 10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13.5px;z-index:70;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:90vw}
+@media(max-width:600px){table.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 90px}.bar .sbar{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="card"><div class="logo">B</div><h1>Team Test Tracker</h1><p>Coming soon. The tracker is being set up.</p></div>
+
+<!-- sign in -->
+<div class="gate" id="gate-login" hidden>
+ <form class="card" id="login-form" novalidate>
+  <div class="logo" aria-hidden="true">B</div>
+  <h1>Team Test Tracker</h1>
+  <p>Bottlecapps POS · sign in with the email and PIN your admin gave you.</p>
+  <label class="field" for="li-email">Email<input id="li-email" type="email" autocomplete="username" required></label>
+  <label class="field" for="li-pin">PIN<input id="li-pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+  <div class="err" id="li-err" role="alert"></div>
+  <button class="btn red" id="li-btn">Sign in</button>
+ </form>
+</div>
+
+<!-- signed in but not on the team list -->
+<div class="gate" id="gate-noaccess" hidden>
+ <div class="card">
+  <div class="logo" aria-hidden="true">B</div>
+  <h1>No access yet</h1>
+  <p id="na-text">You're signed in, but you're not on this tracker's team list. Ask the admin to add you.</p>
+  <button class="btn" id="na-out">Sign out</button>
+ </div>
+</div>
+
+<div class="gate" id="gate-wait"><p class="note">Loading…</p></div>
+
+<div id="app" hidden>
+<header class="top">
+ <div class="brand"><div class="logo" aria-hidden="true">B</div><h1>Team Test Tracker</h1></div>
+ <nav class="tabs" id="nav" aria-label="Sections">
+  <a href="#my-work">My work</a>
+  <a href="#overview">Overview</a>
+  <a href="#coverage">Coverage <b id="n-cov"></b></a>
+  <a href="#tests">Test cases <b id="n-tests"></b></a>
+  <a href="#bugs">Bugs <b id="n-bugs"></b></a>
+  <a href="#activity">Activity</a>
+  <a href="#add-data">Add data</a>
+  <a href="#team" id="tab-team" hidden>Team</a>
+ </nav>
+ <div class="who"><div class="av" id="me-av"></div><div class="nm"><span id="me-name"></span><span class="rl" id="me-role"></span></div><button class="btn sm" id="out">Sign out</button></div>
+</header>
+
+<main>
+ <div class="status" id="status"></div>
+
+ <section data-view="my-work">
+  <div class="ph"><div><h2 id="mw-title">My work</h2><p>Your own testing and bugs, with the team's progress.</p></div></div>
+  <div class="dash">
+   <div class="d-tiles" style="grid-column:1/-1"><div class="tiles" id="mw-tiles"></div></div>
+   <div class="card pad d-third"><h3 class="sec">Open bugs assigned to me</h3><p class="hint">Bugs someone has asked you to look at.</p><div id="mw-asg"></div></div>
+   <div class="card pad d-third"><h3 class="sec">My open bugs</h3><p class="hint">Bugs you reported that aren't closed yet.</p><div id="mw-rep"></div></div>
+   <div class="card pad d-third"><h3 class="sec">My failed and blocked tests</h3><p class="hint">Test cases you ran that need a follow-up.</p><div id="mw-fail"></div></div>
+   <div class="card pad" style="grid-column:1/-1"><h3 class="sec">Team progress</h3><p class="hint" id="mw-team-text"></p><div class="sbar" id="mw-team-bar"></div><div class="legend"><span><i class="dot f-p"></i>Pass</span><span><i class="dot f-f"></i>Fail</span><span><i class="dot f-b"></i>Blocked</span><span><i class="dot f-n"></i>N/A</span><span><i class="dot f-x"></i>Not run</span><a href="#overview" style="margin-left:auto">See the full overview</a></div></div>
+  </div>
+ </section>
+
+ <section data-view="overview" hidden>
+  <div id="ov-empty"></div>
+  <div class="dash" id="ov-main">
+   <div class="card pad d-hero"><div class="hero">
+    <div class="big" id="big">0%<small>of test cases run</small></div>
+    <div><div class="sbar" id="hero-bar"></div><p class="find" id="finding"></p></div>
+   </div></div>
+   <div class="d-tiles"><div class="tiles" id="figs"></div></div>
+   <div class="card pad" style="grid-column:1/-1"><h3 class="sec">Last 30 days</h3><p class="hint">Test cases run, bugs reported and bugs closed per day.</p><svg class="chart" id="trend" role="img" aria-label="Daily trend chart"></svg></div>
+   <div class="card pad d-half"><h3 class="sec">Progress by area</h3><p class="hint">Each area's test cases by result.</p><div class="bars" id="by-area"></div>
+    <div class="legend"><span><i class="dot f-p"></i>Pass</span><span><i class="dot f-f"></i>Fail</span><span><i class="dot f-b"></i>Blocked</span><span><i class="dot f-n"></i>N/A</span><span><i class="dot f-x"></i>Not run</span></div></div>
+   <div class="card pad d-half"><h3 class="sec">Bugs by severity</h3><p class="hint">Open, waiting for retest, and closed.</p><div class="bars" id="by-sev"></div>
+    <div class="legend"><span><i class="dot f-f"></i>Open</span><span><i class="dot f-b"></i>Fixed or retest</span><span><i class="dot f-p"></i>Closed</span></div></div>
+   <div class="card pad d-half"><h3 class="sec">By person</h3><p class="hint">Work recorded under each name.</p><div class="tw" id="by-person"></div></div>
+   <div class="card pad d-half"><h3 class="sec">Needs fixing</h3><p class="hint">Items with missing or wrong details. Correct them with a new import.</p><div id="fixes"></div></div>
+  </div>
+ </section>
+
+ <section data-view="coverage" hidden>
+  <div class="ph"><div><h2>Coverage</h2><p>Every area and screen the team plans to test, and how far its test cases have got.</p></div></div>
+  <div class="tools"><input type="search" id="c-q" placeholder="Search areas and screens" aria-label="Search coverage"></div>
+  <div id="cov-list"></div>
+ </section>
+
+ <section data-view="tests" hidden>
+  <div class="ph"><div><h2>Test cases</h2><p>Click a test case to see its steps and result.</p></div></div>
+  <div class="tools">
+   <input type="search" id="t-q" placeholder="Search ID, title or steps" aria-label="Search test cases">
+   <select id="t-area" aria-label="Area"></select>
+   <select id="t-res" aria-label="Result"></select>
+   <select id="t-who" aria-label="Tested by"></select>
+   <span class="count" id="t-count"></span>
+  </div>
+  <div class="card list" id="t-list"></div>
+  <button class="btn more" id="t-more" hidden>Show 100 more</button>
+ </section>
+
+ <section data-view="bugs" hidden>
+  <div class="ph"><div><h2>Bugs</h2><p>Open bugs first, most serious at the top. Click a bug to see its details.</p></div></div>
+  <div class="tools">
+   <input type="search" id="b-q" placeholder="Search ID, title or steps" aria-label="Search bugs">
+   <select id="b-area" aria-label="Area"></select>
+   <select id="b-sev" aria-label="Severity"></select>
+   <select id="b-st" aria-label="Status"></select>
+   <select id="b-who" aria-label="Assigned to"></select>
+   <span class="count" id="b-count"></span>
+  </div>
+  <div class="card list" id="b-list"></div>
+  <button class="btn more" id="b-more" hidden>Show 100 more</button>
+ </section>
+
+ <section data-view="activity" hidden>
+  <div class="ph"><div><h2>Activity</h2><p>What each person added or changed, newest first.</p></div></div>
+  <div class="card pad tw" id="act"></div>
+ </section>
+
+ <section data-view="add-data" hidden>
+  <div class="ph"><div><h2>Add data</h2><p>Your Claude turns your file into an import file. You paste it here, check the preview, and confirm.</p></div></div>
+  <div class="steps">
+   <div class="card"><b><i>1</i>Copy a prompt</b><p>Pick the job below and copy its prompt.</p></div>
+   <div class="card"><b><i>2</i>Ask your Claude</b><p>Paste the prompt into any Claude and attach your test case file or bug report. It gives back an import file.</p></div>
+   <div class="card"><b><i>3</i>Paste it here</b><p>Paste the file's text into the Import box (or choose the file) and click Check.</p></div>
+   <div class="card"><b><i>4</i>Check and confirm</b><p>The preview shows what's new, what changes and any errors. Nothing is saved until you confirm.</p></div>
+  </div>
+  <div class="card" id="prompts"></div>
+  <div class="card pad" style="margin-top:14px" id="imp">
+   <h3 class="sec">Import</h3>
+   <p class="hint">Paste the text of the import file your Claude made, or choose the .json file.</p>
+   <textarea id="imp-text" aria-label="Import file text" placeholder='{"type": "bugs", "items": [ ... ]}'></textarea>
+   <div class="imp-act">
+    <button class="btn dark" id="imp-check">Check</button>
+    <label class="btn">Choose file<input type="file" id="imp-file" accept=".json,application/json,text/plain" hidden></label>
+    <button class="btn" id="imp-clear">Clear</button>
+   </div>
+   <div id="imp-prev"></div>
+  </div>
+  <div class="cols">
+   <div class="card pad"><h3 class="sec">Good to know</h3><ul>
+    <li>Your initials are added to the front of every ID you import, so your IDs never clash with anyone else's.</li>
+    <li>Importing an ID that already exists updates it. Nothing is ever duplicated.</li>
+    <li>Your name and the time are saved on everything you import, and a line is added to Activity.</li>
+    <li>Imports never delete anything. To correct a mistake, import the item again with the right details.</li>
+   </ul></div>
+   <div class="card pad"><h3 class="sec">Allowed values</h3><div class="tw" id="ref"></div></div>
+  </div>
+ </section>
+
+ <section data-view="team" hidden>
+  <div class="ph"><div><h2>Team</h2><p>Add people, give them a PIN, and switch their access on or off. Only admins see this page.</p></div></div>
+  <div class="card pad">
+   <h3 class="sec">Add a member</h3>
+   <p class="hint">Give the person their email and PIN yourself. The PIN must be at least 6 characters.</p>
+   <form class="form" id="tm-form" novalidate>
+    <label class="field" for="tm-name">Name<input id="tm-name" required autocomplete="off"></label>
+    <label class="field" for="tm-email">Email<input id="tm-email" type="email" required autocomplete="off"></label>
+    <label class="field" for="tm-ini">Initials (2–4 letters)<input id="tm-ini" maxlength="4" required autocomplete="off"></label>
+    <label class="field" for="tm-pin">PIN<input id="tm-pin" type="password" inputmode="numeric" minlength="6" required autocomplete="new-password"></label>
+    <label class="field" for="tm-role">Role<select id="tm-role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
+    <button class="btn dark" id="tm-add">Add member</button>
+   </form>
+   <div class="err" id="tm-err" role="alert"></div>
+  </div>
+  <div class="card pad tw" style="margin-top:14px" id="tm-list"></div>
+ </section>
+</main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, onSnapshot, query, orderBy, limit, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* Public web settings of the Firebase project. These are meant to sit in page code; the database rules decide who can read or write. */
+const CFG = {
+  apiKey: "AIzaSyC-KVjQotkJwL5Dko_943Xlvo3oIoaky_8",
+  authDomain: "team-test-tracker.firebaseapp.com",
+  projectId: "team-test-tracker",
+  storageBucket: "team-test-tracker.firebasestorage.app",
+  messagingSenderId: "449275788454",
+  appId: "1:449275788454:web:1a122f24cb1ba64e0cc867"
+};
+const fb = initializeApp(CFG), auth = getAuth(fb), fs = getFirestore(fb);
+
+const RES = ["Pass","Fail","Blocked","N/A","Not run"];
+const SEV = ["Critical","Major","Minor","Low"];
+const PRI = ["High","Medium","Low"];
+const ST = ["New","Open","In progress","Fixed","Retest","Closed","Reopened"];
+const TYP = ["Positive","Negative","Edge"];
+const OPEN = new Set(["New","Open","In progress","Reopened"]), WAIT = new Set(["Fixed","Retest"]);
+const COLS = ["coverage","tests","bugs","log","members"];
+const S = {coverage:[], tests:[], bugs:[], log:[], members:[]};
+let got = {}, openRows = new Set(), subs = [], ME = null, tLimit = 100, bLimit = 100, queued = false, pending = null;
+const CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+
+const $ = id => document.getElementById(id);
+const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const cls = v => String(v ?? "").replace(/[^A-Za-z0-9]+/g, "-");
+const lc = v => String(v ?? "").trim().toLowerCase();
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const day = v => (String(v ?? "").match(/^\d{4}-\d{2}-\d{2}/) || [""])[0];
+const list = v => Array.isArray(v) ? v : (v ? [v] : []);
+const res = t => RES.includes(t.result) ? t.result : (t.result ? "?" : "Not run");
+const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const w = (n, of) => (of ? n * 100 / of : 0).toFixed(2) + "%";
+const slug = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const when = v => { const s = String(v || ""); if (!s.includes("T")) return s; const d = new Date(s); return isNaN(d) ? s : d.toLocaleString(undefined, {year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); };
+const nat = (a, b) => String(a.id).localeCompare(String(b.id), undefined, {numeric:true});
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+function status(msg, bad){ $("status").innerHTML = msg ? `<span class="${bad ? "warn" : "note"}">${h(msg)}</span>` : ""; }
+function gate(which){ for (const id of ["gate-login","gate-noaccess","gate-wait"]) $(id).hidden = id !== which; $("app").hidden = which !== null; }
+
+/* ---------- sign in ---------- */
+$("login-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("li-email").value.trim().toLowerCase(), pin = $("li-pin").value;
+  if (!email || !pin) { $("li-err").textContent = "Enter your email and PIN."; return; }
+  $("li-btn").disabled = true; $("li-err").textContent = "";
+  try { await signInWithEmailAndPassword(auth, email, pin); $("li-pin").value = ""; }
+  catch (err) {
+    const c = err && err.code || "";
+    $("li-err").textContent = c.includes("too-many-requests") ? "Too many tries. Wait a few minutes and try again."
+      : c.includes("network") ? "Can't reach the server. Check your internet connection."
+      : "Email or PIN is wrong.";
+  }
+  $("li-btn").disabled = false;
+});
+$("out").addEventListener("click", () => signOut(auth));
+$("na-out").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, async user => {
+  for (const u of subs) u(); subs = []; got = {}; for (const k of COLS) S[k] = []; ME = null;
+  if (!user) { gate("gate-login"); return; }
+  gate("gate-wait");
+  const email = (user.email || "").toLowerCase();
+  let m = null;
+  try { const snap = await getDoc(doc(fs, "members", email)); m = snap.exists() ? snap.data() : null; } catch (e) { m = null; }
+  if (!m || m.active !== true) {
+    $("na-text").textContent = m ? "Your access to this tracker has been switched off. Ask the admin if you need it back." : `You're signed in as ${email}, but you're not on this tracker's team list. Ask the admin to add you.`;
+    gate("gate-noaccess"); return;
+  }
+  ME = {email, name:m.name || email, initials:String(m.initials || "").toUpperCase(), role:m.role};
+  $("me-av").textContent = ME.initials || "?";
+  $("me-name").textContent = ME.name; $("me-role").textContent = ME.role === "admin" ? "Admin" : "Member";
+  $("tab-team").hidden = ME.role !== "admin";
+  gate(null); fillPrompts(); route(); listen();
+});
+
+function listen(){
+  status("Loading the team's data…");
+  const timer = setTimeout(() => { if (!got.all) status("The team's data is taking a long time to load. Check your internet connection.", true); }, 10000);
+  const done = () => { if (["coverage","tests","bugs","log","members"].every(k => got[k])) { got.all = true; clearTimeout(timer); status(""); } };
+  for (const c of ["coverage","tests","bugs","members"]) {
+    subs.push(onSnapshot(collection(fs, c), snap => {
+      S[c] = snap.docs.map(d => ({...d.data(), _id:d.id, id:d.data().id || d.id})); got[c] = true; done(); render();
+    }, err => { got[c] = true; done(); status("Some of the team's data couldn't be loaded (" + (err.code || "error") + ").", true); }));
+  }
+  subs.push(onSnapshot(query(collection(fs, "log"), orderBy("on", "desc"), limit(300)), snap => {
+    S.log = snap.docs.map(d => ({...d.data(), _id:d.id})); got.log = true; done(); render();
+  }, () => { got.log = true; done(); }));
+}
+
+/* ---------- routing ---------- */
+const VIEWS = ["my-work","overview","coverage","tests","bugs","activity","add-data","team"];
+function view(){ const v = location.hash.slice(1); return VIEWS.includes(v) && (v !== "team" || ME?.role === "admin") ? v : "my-work"; }
+function route(){
+  const v = view();
+  for (const s of document.querySelectorAll("main section")) s.hidden = s.dataset.view !== v;
+  for (const a of document.querySelectorAll("#nav a")) a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current");
+  const cur = document.querySelector("#nav a[aria-current]"), bar = $("nav");
+  if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - bar.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
+  render();
+}
+addEventListener("hashchange", route);
+
+/* ---------- shared figures ---------- */
+function stats(T = S.tests, B = S.bugs){
+  const r = {}; for (const x of RES) r[x] = 0;
+  for (const t of T) { const k = res(t); r[k] = (r[k] || 0) + 1; }
+  const run = r.Pass + r.Fail + r.Blocked + r["N/A"];
+  const open = B.filter(b => OPEN.has(b.status) || !ST.includes(b.status)).length;
+  const wait = B.filter(b => WAIT.has(b.status)).length;
+  const closed = B.filter(b => b.status === "Closed").length;
+  const crit = B.filter(b => b.severity === "Critical" && (OPEN.has(b.status) || !ST.includes(b.status))).length;
+  return {r, run, open, wait, closed, crit};
+}
+const resBar = (r, n) => n ? `<i class="f-p" style="width:${w(r.Pass, n)}"></i><i class="f-f" style="width:${w(r.Fail, n)}"></i><i class="f-b" style="width:${w(r.Blocked, n)}"></i><i class="f-n" style="width:${w(r["N/A"], n)}"></i><i class="f-x" style="flex:1"></i>` : `<i class="f-x" style="flex:1"></i>`;
+const isMe = (name, email) => (email && lc(email) === ME.email) || (name && (lc(name) === lc(ME.name) || lc(name) === ME.email));
+const tiles = F => F.map(([k, v, hot]) => `<div class="card tile${hot ? " warn" : ""}"><div class="l">${k}</div><div class="v">${h(v)}</div></div>`).join("");
+const minis = (rows, v, empty) => rows.length ? rows.slice(0, 8).map(x => `<a class="mini" href="#${v}" data-open="${h(x.id)}"><span class="rid">${h(x.id)}</span><span class="mt">${h(x.title || "(no title)")}</span>${x.tag}</a>`).join("") + (rows.length > 8 ? `<p class="note">And ${rows.length - 8} more.</p>` : "") : `<p class="note">${empty}</p>`;
+
+function header(){
+  const s = stats();
+  $("n-cov").textContent = S.coverage.length || "";
+  $("n-tests").textContent = S.tests.length || "";
+  $("n-bugs").textContent = s.open || "";
+}
+
+/* ---------- my work ---------- */
+function myWork(){
+  $("mw-title").textContent = "My work · " + ME.name;
+  const ran = S.tests.filter(t => res(t) !== "Not run" && isMe(t.testedBy, t.testedByEmail));
+  const added = S.tests.filter(t => lc(t.addedByEmail) === ME.email);
+  const rep = S.bugs.filter(b => isMe(b.reportedBy, b.reportedByEmail));
+  const asg = S.bugs.filter(b => OPEN.has(b.status) && isMe(b.assignedTo, b.assignedToEmail));
+  const s = stats(ran, rep);
+  $("mw-tiles").innerHTML = tiles([["Tests I ran", ran.length],["Passed", s.r.Pass],["Failed", s.r.Fail, s.r.Fail],["Blocked", s.r.Blocked],
+    ["Test cases I added", added.length],["Bugs I reported", rep.length],["My bugs still open", s.open, s.open],["Open bugs assigned to me", asg.length, asg.length]]);
+  const sevTag = b => `<span class="tag v-${cls(b.severity)}">${h(b.severity || "?")}</span>`;
+  $("mw-asg").innerHTML = minis(asg.map(b => ({...b, tag:sevTag(b)})), "bugs", "Nothing assigned to you.");
+  $("mw-rep").innerHTML = minis(rep.filter(b => b.status !== "Closed").map(b => ({...b, tag:`<span class="tag s-${cls(b.status)}">${h(b.status || "?")}</span>`})), "bugs", "None open.");
+  $("mw-fail").innerHTML = minis(ran.filter(t => ["Fail","Blocked"].includes(res(t))).map(t => ({...t, tag:`<span class="tag r-${cls(res(t))}">${h(res(t))}</span>`})), "tests", "None. Nice.");
+  const T = stats(), n = S.tests.length;
+  $("mw-team-text").textContent = `${T.run} of ${n} test cases run (${pct(T.run, n)}%) · ${T.open} bugs open${T.crit ? `, ${T.crit} critical` : ""} · ${S.coverage.filter(c => c.state !== "Not built yet").length} screens in coverage.`;
+  $("mw-team-bar").innerHTML = resBar(T.r, n);
+}
+
+/* ---------- overview ---------- */
+function overview(){
+  const s = stats(), T = S.tests.length, has = T || S.bugs.length || S.coverage.length;
+  $("ov-empty").innerHTML = has || !got.all ? "" : `<div class="card empty"><b>Nothing here yet</b>Open <a href="#add-data">Add data</a> to import coverage, test cases or bugs.</div>`;
+  $("ov-main").hidden = !has && got.all;
+  $("big").innerHTML = `${pct(s.run, T)}%<small>of test cases run</small>`;
+  $("hero-bar").innerHTML = resBar(s.r, T);
+  $("finding").innerHTML = `<b>${s.run}</b> of ${T} test cases run, <b>${s.r.Fail}</b> failing. <b>${s.open}</b> bugs open` + (s.crit ? `, <b>${s.crit}</b> critical` : "") + `, ${s.wait} waiting for retest.`;
+  $("figs").innerHTML = tiles([["Test cases", T],["Passed", s.r.Pass],["Failed", s.r.Fail, s.r.Fail],["Blocked", s.r.Blocked],
+    ["Bugs reported", S.bugs.length],["Open bugs", s.open, s.open],["Critical open", s.crit, s.crit],["Waiting for retest", s.wait]]);
+  const areas = new Map();
+  for (const t of S.tests) { const a = (t.area || "No area").trim(); const m = areas.get(a) || {Pass:0,Fail:0,Blocked:0,"N/A":0,n:0}; m.n++; const k = res(t); if (m[k] !== undefined) m[k]++; areas.set(a, m); }
+  $("by-area").innerHTML = [...areas].sort((a, b) => b[1].n - a[1].n).map(([a, m]) =>
+    `<div class="bar"><span class="lbl" title="${h(a)}">${h(a)}</span><span class="sbar thin">${resBar(m, m.n)}</span><span class="val">${pct(m.Pass + m.Fail + m.Blocked + m["N/A"], m.n)}% of ${m.n}</span></div>`).join("") || `<p class="note">No test cases yet.</p>`;
+  const max = Math.max(1, ...SEV.map(v => S.bugs.filter(b => b.severity === v).length));
+  $("by-sev").innerHTML = SEV.map(v => {
+    const bs = S.bugs.filter(b => b.severity === v), o = bs.filter(b => OPEN.has(b.status)).length, wt = bs.filter(b => WAIT.has(b.status)).length, c = bs.filter(b => b.status === "Closed").length;
+    return `<div class="bar"><span class="lbl">${v}</span><span class="sbar thin"><i class="f-f" style="width:${w(o, max)}"></i><i class="f-b" style="width:${w(wt, max)}"></i><i class="f-p" style="width:${w(c, max)}"></i></span><span class="val">${o} open of ${bs.length}</span></div>`;
+  }).join("");
+  const P = new Map(), g = n => { n = (n || "").trim(); if (!n) return null; if (!P.has(n)) P.set(n, {run:0, fail:0, rep:0, asg:0}); return P.get(n); };
+  for (const t of S.tests) { const p = g(t.testedBy); if (p && res(t) !== "Not run") { p.run++; if (res(t) === "Fail") p.fail++; } }
+  for (const b of S.bugs) { const p = g(b.reportedBy); if (p) p.rep++; const q = g(b.assignedTo); if (q && OPEN.has(b.status)) q.asg++; }
+  $("by-person").innerHTML = P.size ? `<table class="t stack"><thead><tr><th>Person</th><th class="n">Tests run</th><th class="n">Failed</th><th class="n">Bugs reported</th><th class="n">Open bugs assigned</th></tr></thead><tbody>` +
+    [...P].sort((a, b) => (b[1].run + b[1].rep) - (a[1].run + a[1].rep)).map(([n, p]) => `<tr><td><b>${h(n)}</b></td><td class="n">${p.run}</td><td class="n">${p.fail}</td><td class="n">${p.rep}</td><td class="n">${p.asg}</td></tr>`).join("") + `</tbody></table>` : `<p class="note">No names recorded yet.</p>`;
+  const fx = problems();
+  $("fixes").innerHTML = fx.length ? `<ul class="fixl">` + fx.slice(0, 10).map(x => `<li><a href="#${x.v}" data-open="${h(x.id)}">${h(x.id)}</a><span>${h(x.why)}</span></li>`).join("") + `</ul>` + (fx.length > 10 ? `<p class="note">And ${fx.length - 10} more.</p>` : "") : `<span class="ok">All items look complete.</span>`;
+  drawTrend();
+}
+
+function problems(){
+  const out = [], screens = new Set(S.coverage.map(c => lc(c.area) + "|" + lc(c.screen))), bugIds = new Set(S.bugs.map(b => b.id)), testIds = new Set(S.tests.map(t => t.id));
+  for (const t of S.tests) {
+    const miss = ["title","area","screen","expected"].filter(k => !String(t[k] ?? "").trim());
+    if (miss.length) out.push({id:t.id, v:"tests", why:"Missing " + miss.join(", ")});
+    if (res(t) === "Fail" && !list(t.bugIds).length) out.push({id:t.id, v:"tests", why:"Failed, but no bug is linked"});
+    for (const b of list(t.bugIds)) if (!bugIds.has(b)) out.push({id:t.id, v:"tests", why:`Links to ${b}, which is not in the bug list`});
+    if (t.area && t.screen && S.coverage.length && !screens.has(lc(t.area) + "|" + lc(t.screen))) out.push({id:t.id, v:"tests", why:`Screen "${t.area} › ${t.screen}" is not in the coverage list`});
+  }
+  for (const b of S.bugs) {
+    const miss = ["title","area","severity","priority","status","actual"].filter(k => !String(b[k] ?? "").trim());
+    if (miss.length) out.push({id:b.id, v:"bugs", why:"Missing " + miss.join(", ")});
+    if (!list(b.steps).length) out.push({id:b.id, v:"bugs", why:"No steps to reproduce"});
+    for (const t of list(b.testIds)) if (!testIds.has(t)) out.push({id:b.id, v:"bugs", why:`Links to ${t}, which is not in the test cases`});
+  }
+  const soft = x => /no bug is linked|not in the coverage/.test(x.why) ? 1 : 0;
+  return out.sort((a, b) => soft(a) - soft(b));
+}
+
+const ro = new ResizeObserver(() => drawTrend());
+ro.observe($("trend"));
+function drawTrend(){
+  const svg = $("trend"), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !ME || view() !== "overview") return;
+  const days = [], now = new Date();
+  for (let i = 29; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")); }
+  const cnt = (arr, f) => { const m = {}; for (const x of arr) { const k = day(f(x)); if (k) m[k] = (m[k] || 0) + 1; } return days.map(d => m[d] || 0); };
+  const ser = [
+    {n:"Tests run", c:"#18a058", v:cnt(S.tests.filter(t => res(t) !== "Not run"), t => t.testedOn)},
+    {n:"Bugs reported", c:"#d92d20", v:cnt(S.bugs, b => b.reportedOn)},
+    {n:"Bugs closed", c:"#2f6fed", v:cnt(S.bugs.filter(b => b.status === "Closed"), b => b.closedOn)}];
+  const L = 34, R = W < 520 ? 12 : 116, T = W < 520 ? 26 : 12, Bm = 26, max = Math.max(4, ...ser.flatMap(s => s.v));
+  const x = i => L + i * (W - L - R) / 29, y = v => T + (H - T - Bm) * (1 - v / max);
+  let o = "";
+  for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4), yy = y(v); o += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e5e7eb"/><text x="${L - 6}" y="${yy + 4}" text-anchor="end" font-size="11.5" fill="#6b7280">${v}</text>`; }
+  for (const i of [0, 10, 20, 29]) { const [, m, d] = days[i].split("-"); o += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 29 ? "end" : i ? "middle" : "start"}" font-size="11.5" fill="#6b7280">${+d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]}</text>`; }
+  const ends = [];
+  for (const s of ser) { o += `<polyline fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" points="${s.v.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>`; ends.push({s, y:y(s.v[29])}); }
+  if (R > 20) { ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
+    for (const e of ends) o += `<text x="${W - R + 8}" y="${e.y + 4}" font-size="12.5" fill="${e.s.c}" font-weight="600">${e.s.n}</text>`; }
+  else o += ser.map((s, i) => `<text x="${L + i * 104}" y="12" font-size="12" fill="${s.c}" font-weight="600">${s.n}</text>`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = o;
+}
+
+/* ---------- coverage ---------- */
+function coverage(){
+  const q = lc($("c-q").value), by = new Map();
+  for (const c of S.coverage) {
+    if (q && !lc(c.area + " " + c.screen).includes(q)) continue;
+    const a = (c.area || "No area").trim(); if (!by.has(a)) by.set(a, []); by.get(a).push(c);
+  }
+  if (!S.coverage.length) { $("cov-list").innerHTML = got.coverage ? `<div class="card empty"><b>No areas or screens yet</b>Import them from <a href="#add-data">Add data</a>.</div>` : `<div class="card empty">Loading…</div>`; return; }
+  const tf = c => S.tests.filter(t => lc(t.area) === lc(c.area) && lc(t.screen) === lc(c.screen));
+  const bo = c => S.bugs.filter(b => lc(b.area) === lc(c.area) && lc(b.screen) === lc(c.screen) && OPEN.has(b.status)).length;
+  $("cov-list").innerHTML = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([a, cs]) => {
+    let n = 0, run = 0; const A = {Pass:0, Fail:0, Blocked:0, "N/A":0};
+    const rows = cs.sort((x, y) => String(x.planId || x.screen).localeCompare(String(y.planId || y.screen), undefined, {numeric:true})).map(c => {
+      const ts = tf(c), r = {Pass:0, Fail:0, Blocked:0, "N/A":0}; for (const t of ts) if (r[res(t)] !== undefined) r[res(t)]++;
+      const done = r.Pass + r.Fail + r.Blocked + r["N/A"]; n += ts.length; run += done; for (const k in A) A[k] += r[k];
+      const ob = bo(c);
+      if (c.state === "Not built yet" && !ts.length) return `<div class="scr nb"><span class="nm">${h(c.screen)} <span class="tag">Not built yet</span></span><span class="pc">—</span><span class="sbar thin"><i class="f-x" style="flex:1"></i></span><span class="note">Not counted as a gap</span></div>`;
+      return `<div class="scr"><span class="nm">${h(c.screen)} ${c.priority ? `<span class="tag p-${cls(c.priority)}">${h(c.priority)}</span>` : ""}</span><span class="pc">${ts.length ? pct(done, ts.length) + "%" : "—"}</span>
+        <span class="sbar thin" title="${r.Pass} pass, ${r.Fail} fail, ${r.Blocked} blocked, ${ts.length - done} not run">${resBar(r, ts.length)}</span>
+        <span class="note">${ts.length ? ts.length + " test" + (ts.length > 1 ? "s" : "") : `<span class="warn">No tests yet</span>`}${ob ? ` · <span class="warn">${ob} open bug${ob > 1 ? "s" : ""}</span>` : ""}</span></div>`;
+    }).join("");
+    return `<div class="card area"><div class="ahead"><h3>${h(a)}</h3><span class="sbar thin">${resBar(A, n)}</span><span>${n ? pct(run, n) + "% run · " : ""}${cs.length} screen${cs.length > 1 ? "s" : ""} · ${n} test${n === 1 ? "" : "s"}</span></div>${rows}</div>`;
+  }).join("") || `<p class="note">No match.</p>`;
+}
+
+/* ---------- filters ---------- */
+function fillSelect(id, label, values, keep){
+  const el = $(id), cur = el.value, vs = [...new Set(values.filter(Boolean))];
+  if (!keep) vs.sort((a, b) => String(a).localeCompare(String(b)));
+  const html = `<option value="">${label}</option>` + vs.map(v => `<option${v === cur ? " selected" : ""}>${h(v)}</option>`).join("");
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+}
+function filters(){
+  fillSelect("t-area", "All areas", S.tests.map(t => t.area));
+  fillSelect("t-res", "All results", RES.filter(r => S.tests.some(t => res(t) === r)), true);
+  fillSelect("t-who", "Anyone", S.tests.map(t => t.testedBy));
+  fillSelect("b-area", "All areas", S.bugs.map(b => b.area));
+  fillSelect("b-sev", "All severities", SEV, true);
+  fillSelect("b-st", "All statuses", ["Not closed", ...ST], true);
+  fillSelect("b-who", "Anyone assigned", S.bugs.map(b => b.assignedTo));
+}
+
+/* ---------- test cases ---------- */
+function tests(){
+  const q = lc($("t-q").value), a = $("t-area").value, r = $("t-res").value, wh = $("t-who").value;
+  const rows = S.tests.filter(t => (!a || t.area === a) && (!r || res(t) === r) && (!wh || t.testedBy === wh) &&
+    (!q || lc([t.id, t.title, t.screen, list(t.steps).join(" "), t.expected].join(" ")).includes(q))).sort(nat);
+  $("t-count").textContent = rows.length + " of " + S.tests.length;
+  if (!S.tests.length) { $("t-list").innerHTML = got.tests ? `<div class="empty"><b>No test cases yet</b>Import them from <a href="#add-data">Add data</a>.</div>` : ""; $("t-more").hidden = true; return; }
+  $("t-list").innerHTML = rows.slice(0, tLimit).map(t => {
+    const o = openRows.has("t:" + t.id), k = res(t);
+    return `<div class="row k-${cls(k)}${o ? " open" : ""}"><button aria-expanded="${o}" data-row="t:${h(t.id)}">${CHEV}<span class="rid">${h(t.id)}</span><span class="rt">${h(t.title || "(no title)")}<span class="rm">${h([t.area, t.screen].filter(Boolean).join(" › "))}${t.testedBy ? " · " + h(t.testedBy) : ""}</span></span>
+      <span class="tags">${t.priority ? `<span class="tag p-${cls(t.priority)}">${h(t.priority)}</span>` : ""}<span class="tag r-${cls(k)}">${h(t.result || "Not run")}</span></span></button>${o ? testDet(t) : ""}</div>`;
+  }).join("") || `<div class="empty">No test case matches.</div>`;
+  $("t-more").hidden = rows.length <= tLimit;
+}
+function para(label, v, c){ return v && String(v).trim() ? `<div class="${c || ""}"><h4>${label}</h4><p>${h(v)}</p></div>` : ""; }
+function boxed(label, v, c){ return v && String(v).trim() ? `<div><h4>${label}</h4><div class="box ${c}">${h(v)}</div></div>` : ""; }
+function steps(v){ const s = list(v); return s.length ? `<div class="wide"><h4>Steps</h4><ol>${s.map(x => `<li>${h(x)}</li>`).join("")}</ol></div>` : ""; }
+function links(label, ids, v){ const s = list(ids); return s.length ? `<div><h4>${label}</h4><p>${s.map(x => `<a href="#${v}" data-open="${h(x)}">${h(x)}</a>`).join(", ")}</p></div>` : ""; }
+function by(label, n, d){ return n || d ? `<div><h4>${label}</h4><p>${h([n, day(d) || d].filter(Boolean).join(", "))}</p></div>` : ""; }
+function testDet(t){
+  return `<div class="det">${para("Type", t.type)}${para("Preconditions", t.preconditions)}${steps(t.steps)}${boxed("Expected result", t.expected, "exp")}${boxed("Actual result", t.actual, "act")}
+    ${by("Tested by", t.testedBy, t.testedOn)}${para("Build", t.build)}${links("Bugs", t.bugIds, "bugs")}${para("Notes", t.notes)}${by("Added by", t.addedBy, t.addedOn)}${by("Last updated by", t.updatedBy, t.updatedOn)}</div>`;
+}
+
+/* ---------- bugs ---------- */
+function bugs(){
+  const q = lc($("b-q").value), a = $("b-area").value, sv = $("b-sev").value, st = $("b-st").value, wh = $("b-who").value;
+  const rank = b => (SEV.indexOf(b.severity) + 1 || 9);
+  const rows = S.bugs.filter(b => (!a || b.area === a) && (!sv || b.severity === sv) && (!st || (st === "Not closed" ? b.status !== "Closed" : b.status === st)) && (!wh || b.assignedTo === wh) &&
+    (!q || lc([b.id, b.title, b.screen, b.description, list(b.steps).join(" "), b.actual].join(" ")).includes(q)))
+    .sort((x, y) => (x.status === "Closed") - (y.status === "Closed") || rank(x) - rank(y) || nat(x, y));
+  $("b-count").textContent = rows.length + " of " + S.bugs.length;
+  if (!S.bugs.length) { $("b-list").innerHTML = got.bugs ? `<div class="empty"><b>No bugs yet</b>Import them from <a href="#add-data">Add data</a>.</div>` : ""; $("b-more").hidden = true; return; }
+  $("b-list").innerHTML = rows.slice(0, bLimit).map(b => {
+    const o = openRows.has("b:" + b.id);
+    return `<div class="row k-${b.status === "Closed" ? "Closed" : cls(b.severity)}${o ? " open" : ""}"><button aria-expanded="${o}" data-row="b:${h(b.id)}">${CHEV}<span class="rid">${h(b.id)}</span><span class="rt">${h(b.title || "(no title)")}<span class="rm">${h([b.area, b.screen].filter(Boolean).join(" › "))}${b.assignedTo ? " · " + h(b.assignedTo) : ""}</span></span>
+      <span class="tags"><span class="tag v-${cls(b.severity)}">${h(b.severity || "No severity")}</span>${b.priority ? `<span class="tag p-${cls(b.priority)}">${h(b.priority)}</span>` : ""}<span class="tag s-${cls(b.status)}">${h(b.status || "No status")}</span></span></button>${o ? bugDet(b) : ""}</div>`;
+  }).join("") || `<div class="empty">No bug matches.</div>`;
+  $("b-more").hidden = rows.length <= bLimit;
+}
+function bugDet(b){
+  const want = list(b.shotFiles), com = list(b.comments), his = list(b.history);
+  return `<div class="det">${para("Description", b.description, "wide")}${para("Preconditions", b.preconditions)}${steps(b.steps)}${boxed("Expected result", b.expected, "exp")}${boxed("Actual result", b.actual, "act")}
+    ${by("Reported by", b.reportedBy, b.reportedOn)}${para("Assigned to", b.assignedTo)}${para("Build", b.build)}${by("Fixed on", "", b.fixedOn)}${by("Closed on", "", b.closedOn)}${links("Test cases", b.testIds, "tests")}
+    ${want.length ? `<div class="wide"><h4>Screenshots in the report</h4><p class="note">${h(want.join(", "))}</p></div>` : ""}
+    ${com.length ? `<div class="wide"><h4>Comments</h4>${com.map(c => `<div class="cmt"><b>${h(c.by || "Someone")}</b> <span class="note">${h(when(c.on))}</span><br>${h(c.text)}</div>`).join("")}</div>` : ""}
+    ${his.length ? `<div class="wide"><h4>History</h4>${his.map(c => `<p class="note">${h(when(c.on))} · ${h(c.by || "Someone")} · ${h(c.change)}</p>`).join("")}</div>` : ""}</div>`;
+}
+
+/* ---------- activity ---------- */
+function activity(){
+  $("act").innerHTML = S.log.length ? `<table class="t stack"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Items</th></tr></thead><tbody>` + S.log.map(l => {
+    const it = list(l.items); return `<tr><td class="mono">${h(when(l.on))}</td><td><b>${h(l.by)}</b></td><td>${h(l.action)}</td><td class="mono">${h(it.slice(0, 8).join(", "))}${it.length > 8 ? ` and ${it.length - 8} more` : ""}</td></tr>`;
+  }).join("") + `</tbody></table>` : (got.log ? `<div class="empty"><b>No activity yet</b>Every import and team change adds a line here.</div>` : "");
+}
+
+/* ---------- prompts ---------- */
+const COMMON = `Turn the file I attach into an import file for our team's test tracker. Don't contact any website. Just make the file.
+
+OUTPUT
+- One JSON file named tracker-import.json (or one JSON code block I can copy). Nothing else inside it.
+- Its shape is exactly: {"type": "<TYPE>", "items": [ ... ]}
+
+RULES
+1. Copy text from my file word for word. Never invent steps, results, values or IDs.
+2. Use only the allowed values listed below, spelled exactly the same.
+3. Dates as YYYY-MM-DD.
+4. Keep IDs from my file as they are. The tracker adds my initials to them. If an item has no ID, leave "id" out.
+5. If a required value is missing or unclear, ask me before making the file.
+6. After the file, list anything you skipped and why.
+`;
+const P = {
+ coverage:{t:"Add areas and screens", d:"Builds the coverage list: the areas and screens the team plans to test. Attach a test plan or a list of screens.", b:`TYPE: "coverage"
+Each item:
+- "area" (required): the menu or part of the app, e.g. "Backroom › Products"
+- "screen" (required): e.g. "Size popup"
+- "priority": "High", "Medium" or "Low"
+- "notes": any notes (optional)
+- "state": "Not built yet" only if the screen doesn't exist in the app yet (optional)
+- "planId": the screen's ID in the test plan, if there is one (optional)
+- "reach": how to get to the screen, e.g. "Products › a product" (optional)
+Example: {"type": "coverage", "items": [{"area": "Backroom › Products", "screen": "Size popup", "priority": "High"}]}`},
+ tests:{t:"Add test cases", d:"Adds test cases from your Excel, Word or text file. Screens missing from coverage are added too.", b:`TYPE: "tests"
+Each item:
+- "id": the test case ID in my file, if there is one
+- "title" (required)
+- "area", "screen" (required)
+- "type": "Positive", "Negative" or "Edge"
+- "priority": "High", "Medium" or "Low"
+- "preconditions": text
+- "steps" (required): a list of text, one step per item, in order
+- "expected" (required)
+- "result": only if my file already gives one: "Pass", "Fail", "Blocked" or "N/A"
+- only with a result: "actual", "testedBy", "testedOn" (date), "build", "bugIds" (a list of bug IDs)
+- "notes" (optional)
+Example: {"type": "tests", "items": [{"id": "TS_SIZE-01", "title": "Size list scrolls", "area": "Backroom › Products", "screen": "Size popup", "type": "Positive", "priority": "High", "steps": ["Open a product.", "Click Size."], "expected": "Every size can be reached by scrolling."}]}`},
+ results:{t:"Update test results", d:"Records Pass, Fail, Blocked or N/A on test cases already in the tracker.", b:`TYPE: "results"
+Each item:
+- "id" (required): the test case ID
+- "result" (required): "Pass", "Fail", "Blocked", "N/A" or "Not run"
+- "actual": what really happened (required for Fail and Blocked)
+- "testedBy": the tester's name, if my file gives it
+- "testedOn": the date it was run, if given
+- "build": the app version, if given
+- "bugIds": a list of bug IDs this result is about, if known
+- "notes" (optional)
+Example: {"type": "results", "items": [{"id": "TS_SIZE-01", "result": "Fail", "actual": "Only 6 sizes show.", "testedOn": "2026-12-15", "bugIds": ["BUG-01"]}]}`},
+ bugs:{t:"Add bugs", d:"Adds the bugs from your bug report (Word, PDF, Excel or text).", b:`TYPE: "bugs"
+Each item:
+- "id": the bug ID in my report, if there is one
+- "title" (required, one line)
+- "area", "screen" (required)
+- "severity" (required): "Critical", "Major", "Minor" or "Low"
+- "priority" (required): "High", "Medium" or "Low"
+- "status": "New" unless the report says otherwise. Allowed: "New", "Open", "In progress", "Fixed", "Retest", "Closed", "Reopened"
+- "description", "preconditions": text
+- "steps" (required): a list of text, in order
+- "expected" (required), "actual" (required)
+- "build": the app version, if given
+- "testIds": a list of the test case IDs this bug came from, if known
+- "reportedBy", "reportedOn" (date): if the report gives them
+- "assignedTo": a name, only if given
+- "shotFiles": a list of the screenshot names or captions in the report
+If the report gives no severity or priority, suggest one and ask me to confirm. Guide: Critical = crash, data loss, wrong money, or no way round it. Major = a main feature broken, hard workaround. Minor = works but wrong or awkward. Low = looks or wording.
+Example: {"type": "bugs", "items": [{"id": "BUG-01", "title": "Size list can't be scrolled", "area": "Backroom › Products", "screen": "Size popup", "severity": "Minor", "priority": "Medium", "steps": ["Open a product.", "Click Size.", "Scroll the list."], "expected": "All sizes can be reached.", "actual": "Only 6 sizes show."}]}`},
+ bugupdate:{t:"Update bugs", d:"Changes status, assignee, severity or priority, and adds comments to bugs already in the tracker.", b:`TYPE: "bugupdate"
+Each item:
+- "id" (required): the bug ID
+- "status": "New", "Open", "In progress", "Fixed", "Retest", "Closed" or "Reopened" (only if it changes)
+- "assignedTo": a name (only if it changes)
+- "severity", "priority": only if I ask to change them
+- "comment": text to add as a comment (optional)
+Example: {"type": "bugupdate", "items": [{"id": "BUG-01", "status": "Fixed", "comment": "Fixed in build 1.4.2."}]}`}};
+function promptText(k){ return COMMON + "\n" + P[k].b + "\n"; }
+function fillPrompts(){
+  $("prompts").innerHTML = Object.entries(P).map(([k, p]) => `<div class="pr"><div class="hd"><div><h3>${p.t}</h3><p>${p.d}</p></div><button class="btn dark" data-copy="${k}">Copy prompt</button></div><details><summary>Show the prompt</summary><pre id="pre-${k}"></pre></details></div>`).join("");
+  for (const k in P) $("pre-" + k).textContent = promptText(k);
+  const rows = [["Test result", RES.map(r => `<span class="tag r-${cls(r)}">${r}</span>`).join(" ")],["Test type", TYP.join(", ")],["Priority", PRI.map(p => `<span class="tag p-${p}">${p}</span>`).join(" ")],
+    ["Bug severity", SEV.map(s => `<span class="tag v-${s}">${s}</span>`).join(" ")],["Bug status", ST.map(s => `<span class="tag s-${cls(s)}">${s}</span>`).join(" ")],["Your ID prefix", h(ME?.initials || "") + "- (added for you)"]];
+  $("ref").innerHTML = `<table class="t"><tbody>${rows.map(([a, b]) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join("")}</tbody></table>`;
+}
+async function copy(k){
+  try { await navigator.clipboard.writeText(promptText(k)); toast("Prompt copied. Paste it into your Claude."); }
+  catch (e) { const d = $("pre-" + k)?.closest("details"); if (d) { d.open = true; d.scrollIntoView({block:"center"}); } toast("Couldn't copy. Select the prompt text and copy it yourself."); }
+}
+
+/* ---------- import ---------- */
+const stamp = (create) => ({updatedBy:ME.name, updatedByEmail:ME.email, updatedOn:today(), ...(create ? {addedBy:ME.name, addedByEmail:ME.email, addedOn:today()} : {})});
+const cleanId = s => String(s ?? "").trim().replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "");
+const withMine = id => { const c = cleanId(id); return c.toUpperCase().startsWith(ME.initials + "-") ? c : ME.initials + "-" + c; };
+const str = v => typeof v === "string" ? v.trim() : (v == null ? "" : String(v).trim());
+const strs = v => list(v).map(str).filter(Boolean);
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+function nextId(kind, taken){
+  const pre = ME.initials + "-" + kind + "-", re = new RegExp("^" + pre + "(\\d+)$", "i"); let n = 0;
+  for (const id of taken) { const m = String(id).match(re); if (m) n = Math.max(n, +m[1]); }
+  const id = pre + String(n + 1).padStart(3, "0"); taken.add(id); return id;
+}
+function findExisting(arr, id){ const a = cleanId(id), b = withMine(id); return arr.find(x => x.id === a || x._id === a) || arr.find(x => x.id === b || x._id === b); }
+
+function prepare(type, items){
+  const rows = [], covKeys = new Set(S.coverage.map(c => slug(c.area) + "--" + slug(c.screen))), covAdds = new Map();
+  const needCov = (area, screen) => { const k = slug(area) + "--" + slug(screen); if (!covKeys.has(k) && !covAdds.has(k)) covAdds.set(k, {area, screen}); };
+  const takenT = new Set(S.tests.map(t => t.id)), takenB = new Set(S.bugs.map(b => b.id)), seen = new Set();
+  items.forEach((it, i) => {
+    const n = i + 1, errs = [];
+    if (!it || typeof it !== "object" || Array.isArray(it)) { rows.push({n, action:"error", msg:"Not a valid item"}); return; }
+    if (type === "coverage") {
+      const area = str(it.area), screen = str(it.screen), pr = str(it.priority);
+      if (!area) errs.push("area missing"); if (!screen) errs.push("screen missing");
+      if (pr && !PRI.includes(pr)) errs.push(`priority "${pr}" not allowed`);
+      if (it.state && str(it.state) !== "Not built yet") errs.push(`state "${str(it.state)}" not allowed`);
+      const id = slug(area) + "--" + slug(screen);
+      if (seen.has(id)) errs.push("same area and screen twice in this file"); seen.add(id);
+      if (errs.length) { rows.push({n, id:screen || "?", action:"error", msg:errs.join("; ")}); return; }
+      const ex = S.coverage.find(c => c._id === id), data = {area, screen};
+      if (pr) data.priority = pr; if (it.state) data.state = "Not built yet";
+      for (const k of ["notes","planId","reach"]) if (str(it[k])) data[k] = str(it[k]);
+      rows.push({n, id, label:area + " › " + screen, action:ex ? "update" : "new", col:"coverage", data:{...data, ...stamp(!ex)}});
+    }
+    else if (type === "tests") {
+      const title = str(it.title), area = str(it.area), screen = str(it.screen), exp = str(it.expected), st = strs(it.steps), r = str(it.result), ty = str(it.type), pr = str(it.priority);
+      if (!title) errs.push("title missing"); if (!area) errs.push("area missing"); if (!screen) errs.push("screen missing"); if (!exp) errs.push("expected missing"); if (!st.length) errs.push("steps missing");
+      if (r && !RES.includes(r)) errs.push(`result "${r}" not allowed`); if (ty && !TYP.includes(ty)) errs.push(`type "${ty}" not allowed`); if (pr && !PRI.includes(pr)) errs.push(`priority "${pr}" not allowed`);
+      if (it.testedOn && !isDate(str(it.testedOn))) errs.push("testedOn must be YYYY-MM-DD");
+      const ex = it.id ? S.tests.find(t => t.id === withMine(it.id)) : null;
+      let id = it.id ? withMine(it.id) : "";
+      if (id && seen.has(id)) errs.push("same ID twice in this file"); if (id) seen.add(id);
+      if (errs.length) { rows.push({n, id:id || "(new)", action:"error", msg:errs.join("; ")}); return; }
+      if (!id) id = nextId("TC", takenT);
+      const data = {id, title, area, screen, steps:st, expected:exp};
+      for (const k of ["preconditions","notes","build","actual"]) if (str(it[k])) data[k] = str(it[k]);
+      if (ty) data.type = ty; if (pr) data.priority = pr;
+      if (r) { data.result = r; data.testedBy = str(it.testedBy) || ME.name; if (!str(it.testedBy) || lc(it.testedBy) === lc(ME.name)) data.testedByEmail = ME.email; data.testedOn = str(it.testedOn) || today(); }
+      else if (!ex) data.result = "Not run";
+      if (strs(it.bugIds).length) data.bugIds = strs(it.bugIds);
+      needCov(area, screen);
+      rows.push({n, id, label:title, action:ex ? "update" : "new", col:"tests", data:{...data, ...stamp(!ex)}});
+    }
+    else if (type === "results") {
+      const r = str(it.result), ex = it.id ? findExisting(S.tests, it.id) : null;
+      if (!it.id) errs.push("id missing"); else if (!ex) errs.push(`no test case ${cleanId(it.id)} or ${withMine(it.id)} in the tracker`);
+      if (!RES.includes(r)) errs.push(r ? `result "${r}" not allowed` : "result missing");
+      if (["Fail","Blocked"].includes(r) && !str(it.actual)) errs.push("actual is required for " + r);
+      if (it.testedOn && !isDate(str(it.testedOn))) errs.push("testedOn must be YYYY-MM-DD");
+      if (errs.length) { rows.push({n, id:str(it.id) || "?", action:"error", msg:errs.join("; ")}); return; }
+      if (seen.has(ex.id)) { rows.push({n, id:ex.id, action:"error", msg:"same test case twice in this file"}); return; } seen.add(ex.id);
+      const data = {result:r, testedBy:str(it.testedBy) || ME.name, testedOn:str(it.testedOn) || today()};
+      if (!str(it.testedBy) || lc(it.testedBy) === lc(ME.name)) data.testedByEmail = ME.email;
+      for (const k of ["actual","build","notes"]) if (str(it[k])) data[k] = str(it[k]);
+      if (strs(it.bugIds).length) data.bugIds = strs(it.bugIds);
+      rows.push({n, id:ex.id, label:`${ex.title || ""} → ${r}`, action:"update", col:"tests", data:{...data, ...stamp(false)}});
+    }
+    else if (type === "bugs") {
+      const title = str(it.title), area = str(it.area), screen = str(it.screen), sv = str(it.severity), pr = str(it.priority), stt = str(it.status) || "New", st = strs(it.steps);
+      if (!title) errs.push("title missing"); if (!area) errs.push("area missing"); if (!screen) errs.push("screen missing");
+      if (!SEV.includes(sv)) errs.push(sv ? `severity "${sv}" not allowed` : "severity missing");
+      if (!PRI.includes(pr)) errs.push(pr ? `priority "${pr}" not allowed` : "priority missing");
+      if (!ST.includes(stt)) errs.push(`status "${stt}" not allowed`);
+      if (!st.length) errs.push("steps missing"); if (!str(it.expected)) errs.push("expected missing"); if (!str(it.actual)) errs.push("actual missing");
+      if (it.reportedOn && !isDate(str(it.reportedOn))) errs.push("reportedOn must be YYYY-MM-DD");
+      const ex = it.id ? S.bugs.find(b => b.id === withMine(it.id)) : null;
+      let id = it.id ? withMine(it.id) : "";
+      if (id && seen.has(id)) errs.push("same ID twice in this file"); if (id) seen.add(id);
+      if (errs.length) { rows.push({n, id:id || "(new)", action:"error", msg:errs.join("; ")}); return; }
+      if (!id) id = nextId("BUG", takenB);
+      const data = {id, title, area, screen, severity:sv, priority:pr, status:stt, steps:st, expected:str(it.expected), actual:str(it.actual),
+        reportedBy:str(it.reportedBy) || ME.name, reportedOn:str(it.reportedOn) || today()};
+      if (!str(it.reportedBy) || lc(it.reportedBy) === lc(ME.name)) data.reportedByEmail = ME.email;
+      for (const k of ["description","preconditions","build","assignedTo"]) if (str(it[k])) data[k] = str(it[k]);
+      if (strs(it.testIds).length) data.testIds = strs(it.testIds);
+      if (strs(it.shotFiles).length) data.shotFiles = strs(it.shotFiles);
+      if (stt === "Closed") data.closedOn = today();
+      if (!ex) { data.comments = []; data.history = []; }
+      needCov(area, screen);
+      rows.push({n, id, label:title, action:ex ? "update" : "new", col:"bugs", data:{...data, ...stamp(!ex)}});
+    }
+    else if (type === "bugupdate") {
+      const ex = it.id ? findExisting(S.bugs, it.id) : null, stt = str(it.status), sv = str(it.severity), pr = str(it.priority), asg = str(it.assignedTo), cm = str(it.comment);
+      if (!it.id) errs.push("id missing"); else if (!ex) errs.push(`no bug ${cleanId(it.id)} or ${withMine(it.id)} in the tracker`);
+      if (stt && !ST.includes(stt)) errs.push(`status "${stt}" not allowed`); if (sv && !SEV.includes(sv)) errs.push(`severity "${sv}" not allowed`); if (pr && !PRI.includes(pr)) errs.push(`priority "${pr}" not allowed`);
+      if (!errs.length && !stt && !sv && !pr && !asg && !cm) errs.push("nothing to change");
+      if (errs.length) { rows.push({n, id:str(it.id) || "?", action:"error", msg:errs.join("; ")}); return; }
+      if (seen.has(ex.id)) { rows.push({n, id:ex.id, action:"error", msg:"same bug twice in this file"}); return; } seen.add(ex.id);
+      const now = new Date().toISOString(), data = {}, his = [...list(ex.history)], changes = [];
+      const chg = (k, label, v) => { if (v && v !== ex[k]) { data[k] = v; changes.push(`${label}: ${ex[k] || "none"} to ${v}`); } };
+      chg("status", "Status", stt); chg("assignedTo", "Assigned to", asg); chg("severity", "Severity", sv); chg("priority", "Priority", pr);
+      if (data.status === "Fixed") data.fixedOn = today();
+      if (data.status === "Closed") data.closedOn = today();
+      if (data.status === "Reopened") data.closedOn = "";
+      for (const c of changes) his.push({by:ME.name, byEmail:ME.email, on:now, change:c});
+      if (changes.length) data.history = his;
+      if (cm) data.comments = [...list(ex.comments), {by:ME.name, byEmail:ME.email, on:now, text:cm}];
+      if (!changes.length && !cm) { rows.push({n, id:ex.id, action:"skip", msg:"already up to date"}); return; }
+      rows.push({n, id:ex.id, label:[...changes, cm ? "comment added" : ""].filter(Boolean).join("; "), action:"update", col:"bugs", data:{...data, ...stamp(false)}});
+    }
+  });
+  for (const [k, c] of covAdds) rows.push({n:"—", id:k, label:`${c.area} › ${c.screen} (screen added to coverage)`, action:"new", col:"coverage", data:{area:c.area, screen:c.screen, ...stamp(true)}});
+  return rows;
+}
+
+function checkImport(){
+  pending = null;
+  const txt = $("imp-text").value.trim();
+  if (!txt) { $("imp-prev").innerHTML = `<p class="err">Paste the import file first.</p>`; return; }
+  let j; try { j = JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g, "")); }
+  catch (e) { $("imp-prev").innerHTML = `<p class="err">This isn't a valid import file (${h(e.message)}). Ask your Claude to make the JSON file again.</p>`; return; }
+  const type = str(j && j.type), items = j && Array.isArray(j.items) ? j.items : null;
+  if (!P[type] || !items) { $("imp-prev").innerHTML = `<p class="err">The file needs "type" (one of: ${Object.keys(P).join(", ")}) and an "items" list.</p>`; return; }
+  if (!items.length) { $("imp-prev").innerHTML = `<p class="err">The file has no items.</p>`; return; }
+  if (items.length > 2000) { $("imp-prev").innerHTML = `<p class="err">That's ${items.length} items. Please split the file into parts of 2,000 or fewer.</p>`; return; }
+  const rows = prepare(type, items), c = k => rows.filter(r => r.action === k).length, ok = rows.filter(r => r.action === "new" || r.action === "update");
+  pending = {type, rows:ok};
+  $("imp-prev").innerHTML = `<h3 class="sec" style="margin-top:16px">Preview: ${h(P[type].t)}</h3>
+    <div class="sum"><span class="tag a-new">${c("new")} new</span><span class="tag a-update">${c("update")} updated</span><span class="tag a-error">${c("error")} with errors (not saved)</span>${c("skip") ? `<span class="tag">${c("skip")} unchanged</span>` : ""}</div>
+    <div class="tw"><table class="t stack"><thead><tr><th>#</th><th>ID</th><th>What</th><th>Result</th></tr></thead><tbody>${rows.slice(0, 300).map(r =>
+      `<tr><td class="mono">${h(r.n)}</td><td class="mono">${h(r.id || "")}</td><td>${h(r.label || "")}${r.msg ? `<br><span class="${r.action === "error" ? "warn" : "note"}">${h(r.msg)}</span>` : ""}</td><td><span class="tag a-${r.action}">${{new:"New",update:"Update",error:"Error",skip:"Unchanged"}[r.action]}</span></td></tr>`).join("")}</tbody></table></div>
+    ${rows.length > 300 ? `<p class="note">Showing the first 300 of ${rows.length} rows.</p>` : ""}
+    <div class="imp-act">${ok.length ? `<button class="btn red" id="imp-save">Confirm and save ${ok.length}</button>` : `<span class="note">Nothing to save. Fix the errors with your Claude and check again.</span>`}<button class="btn" id="imp-cancel">Cancel</button></div>`;
+}
+
+async function saveImport(){
+  if (!pending) return;
+  const btn = $("imp-save"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const rows = pending.rows;
+    for (let i = 0; i < rows.length; i += 400) {
+      const b = writeBatch(fs);
+      for (const r of rows.slice(i, i + 400)) b.set(doc(fs, r.col, r.col === "coverage" ? r.id : r.id), r.data, {merge:true});
+      await b.commit();
+    }
+    const nNew = rows.filter(r => r.action === "new").length, nUp = rows.length - nNew;
+    await setDoc(doc(fs, "log", Date.now() + "-" + ME.initials), {on:new Date().toISOString(), by:ME.name, byEmail:ME.email,
+      action:`Imported ${{coverage:"coverage", tests:"test cases", results:"test results", bugs:"bugs", bugupdate:"bug updates"}[pending.type]}: ${nNew} new, ${nUp} updated`, items:rows.slice(0, 200).map(r => r.id), count:rows.length});
+    toast(`Saved: ${nNew} new, ${nUp} updated.`);
+    $("imp-text").value = ""; $("imp-prev").innerHTML = `<p class="ok">Saved: ${nNew} new, ${nUp} updated.</p>`; pending = null;
+  } catch (e) {
+    $("imp-prev").insertAdjacentHTML("beforeend", `<p class="err">Couldn't save (${h(e.code || e.message)}). ${e.code === "permission-denied" ? "Your access may have been switched off." : "Nothing after the last saved part was written. Check again and retry."}</p>`);
+    btn.disabled = false; btn.textContent = "Try again";
+  }
+}
+
+/* ---------- team (admin) ---------- */
+function team(){
+  const M = [...S.members].sort((a, b) => (b.active === true) - (a.active === true) || String(a.name).localeCompare(String(b.name)));
+  $("tm-list").innerHTML = `<h3 class="sec">Members</h3><p class="hint">${M.filter(m => m.active).length} active of ${M.length}.</p><table class="t stack"><thead><tr><th>Name</th><th>Email</th><th>Initials</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>` +
+    M.map(m => { const self = m._id === ME.email; return `<tr><td><b>${h(m.name)}</b>${self ? ' <span class="tag">You</span>' : ""}</td><td>${h(m._id)}</td><td class="mono">${h(m.initials)}</td><td>${m.role === "admin" ? "Admin" : "Member"}</td><td>${m.active ? '<span class="tag a-new">Active</span>' : '<span class="tag">Off</span>'}</td>
+      <td>${self ? "" : `<button class="btn sm" data-role="${h(m._id)}">${m.role === "admin" ? "Make member" : "Make admin"}</button> <button class="btn sm" data-act="${h(m._id)}">${m.active ? "Switch off" : "Switch on"}</button>`}</td></tr>`; }).join("") + `</tbody></table>`;
+}
+async function updateMember(email, change, what){
+  const m = S.members.find(x => x._id === email); if (!m) return;
+  try {
+    await setDoc(doc(fs, "members", email), {email, name:m.name, initials:m.initials, role:m.role, active:m.active, ...change, updatedBy:ME.name, updatedOn:today()}, {merge:true});
+    await setDoc(doc(fs, "log", Date.now() + "-" + ME.initials), {on:new Date().toISOString(), by:ME.name, byEmail:ME.email, action:`${what}: ${m.name}`, items:[email]});
+    toast(`${what}: ${m.name}.`);
+  } catch (e) { toast("Couldn't change it (" + (e.code || "error") + ")."); }
+}
+$("tm-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("tm-name").value.trim(), email = $("tm-email").value.trim().toLowerCase(), ini = $("tm-ini").value.trim().toUpperCase(), pin = $("tm-pin").value, role = $("tm-role").value, err = $("tm-err");
+  err.textContent = "";
+  if (!name || !email || !ini || !pin) { err.textContent = "Fill in every box."; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "That email doesn't look right."; return; }
+  if (!/^[A-Z]{2,4}$/.test(ini)) { err.textContent = "Initials must be 2 to 4 letters."; return; }
+  if (pin.length < 6) { err.textContent = "The PIN must be at least 6 characters."; return; }
+  if (S.members.some(m => m._id === email)) { err.textContent = "This email is already on the team list. Use Switch on if their access is off."; return; }
+  if (S.members.some(m => String(m.initials).toUpperCase() === ini)) { err.textContent = `Initials ${ini} are already used. Pick different ones, so IDs never clash.`; return; }
+  $("tm-add").disabled = true; let note = "";
+  try {
+    // A second, separate sign-in session creates the login, so the admin stays signed in here.
+    const side = initializeApp(CFG, "add-" + Date.now()), sideAuth = getAuth(side);
+    try { await createUserWithEmailAndPassword(sideAuth, email, pin); await signOut(sideAuth); }
+    catch (x) {
+      if (x.code === "auth/email-already-in-use") note = " This email already had a login, so their existing PIN still works, not the one you typed.";
+      else if (x.code === "auth/operation-not-allowed" || x.code === "auth/admin-restricted-operation") throw new Error("Sign-up is switched off in Firebase. Turn on Authentication › Settings › User actions › Enable create (sign-up).");
+      else if (x.code === "auth/weak-password") throw new Error("Firebase says that PIN is too weak. Use at least 6 characters.");
+      else throw x;
+    }
+    await setDoc(doc(fs, "members", email), {email, name, initials:ini, role, active:true, addedBy:ME.name, addedOn:today()});
+    await setDoc(doc(fs, "log", Date.now() + "-" + ME.initials), {on:new Date().toISOString(), by:ME.name, byEmail:ME.email, action:`Added ${name} to the team as ${role}`, items:[email]});
+    for (const id of ["tm-name","tm-email","tm-ini","tm-pin"]) $(id).value = "";
+    toast(`${name} added.` + note); if (note) err.textContent = name + " added." + note;
+  } catch (x) { err.textContent = x.message && !x.code ? x.message : "Couldn't add them (" + (x.code || "error") + ")."; }
+  $("tm-add").disabled = false;
+});
+
+/* ---------- render ---------- */
+function render(){
+  if (queued || !ME) return; queued = true;
+  requestAnimationFrame(() => { queued = false; if (!ME) return; header(); filters();
+    const v = view(); ({"my-work":myWork, overview, coverage, tests, bugs, activity, team})[v]?.(); });
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-copy]"); if (c) { copy(c.dataset.copy); return; }
+  const r = e.target.closest("[data-row]"); if (r) { const k = r.dataset.row; openRows.has(k) ? openRows.delete(k) : openRows.add(k); render(); return; }
+  const o = e.target.closest("[data-open]"); if (o) { const v = o.getAttribute("href").slice(1); openRows.add((v === "bugs" ? "b:" : "t:") + o.dataset.open); if (v === "bugs") $("b-q").value = o.dataset.open; if (v === "tests") $("t-q").value = o.dataset.open; render(); return; }
+  const ro2 = e.target.closest("[data-role]"); if (ro2) { const m = S.members.find(x => x._id === ro2.dataset.role); if (m) updateMember(m._id, {role:m.role === "admin" ? "member" : "admin"}, m.role === "admin" ? "Made member" : "Made admin"); return; }
+  const ac = e.target.closest("[data-act]"); if (ac) { const m = S.members.find(x => x._id === ac.dataset.act); if (m) updateMember(m._id, {active:!m.active}, m.active ? "Switched off access" : "Switched on access"); return; }
+  if (e.target.id === "imp-save") { saveImport(); return; }
+  if (e.target.id === "imp-cancel") { pending = null; $("imp-prev").innerHTML = ""; return; }
+});
+$("imp-check").addEventListener("click", checkImport);
+$("imp-clear").addEventListener("click", () => { $("imp-text").value = ""; $("imp-prev").innerHTML = ""; pending = null; });
+$("imp-file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("imp-text").value = await f.text(); e.target.value = ""; checkImport(); });
+for (const id of ["t-q","t-area","t-res","t-who"]) $(id).addEventListener("input", () => { tLimit = 100; render(); });
+for (const id of ["b-q","b-area","b-sev","b-st","b-who"]) $(id).addEventListener("input", () => { bLimit = 100; render(); });
+$("c-q").addEventListener("input", render);
+$("t-more").addEventListener("click", () => { tLimit += 100; render(); });
+$("b-more").addEventListener("click", () => { bLimit += 100; render(); });
+</script>
 </body>
 </html>
