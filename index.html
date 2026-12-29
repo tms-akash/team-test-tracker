@@ -122,6 +122,9 @@ h3.sec .mono{margin-left:auto}
 .rl .c{font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 button.rl{width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
 button.rl:hover{background:var(--hover)}
+.cbar{height:10px;border-radius:3px;background:var(--none-fill);overflow:hidden;display:flex}
+.cbar i{display:block;border-radius:3px}
+.sub3{font-size:13px;font-weight:700;margin:18px 0 4px}
 .buglink{display:flex;align-items:center;gap:10px;padding:8px 6px;border:0;border-top:1px solid var(--line);background:transparent;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ink);border-radius:6px}
 .buglink:hover{background:var(--hover)}
 .buglink:hover .bt{color:var(--brand)}
@@ -385,6 +388,18 @@ function renderDash(){
     var tt={done:at,tried:tr,fails:fl,nb:0,blocked:0,none:l.length-at-tr-fl,total:l.length};
     return '<div class="rl"><span class="n">'+label+'</span>'+barHtml(tt)+'<span class="c">'+at+' of '+l.length+' at depth · '+(tr+at+fl)+' tried</span></div>';
   }
+  function breakdown(keys,field,color){
+    var cnt={}; ob.forEach(function(b){cnt[b[field]]=(cnt[b[field]]||0)+1;});
+    var ks=keys||Object.keys(cnt).sort(function(a,b){return (a==="Not set")-(b==="Not set") || cnt[b]-cnt[a];});
+    var max=Math.max.apply(null,ks.map(function(k){return cnt[k]||0;}).concat([1]));
+    return ks.filter(function(k){return cnt[k];}).map(function(k){
+      var c=typeof color==="function"?color(k):color;
+      return '<button class="rl" type="button" data-'+field+'="'+esc(k)+'"><span class="n">'+esc(k)+'</span><span class="cbar"><i style="width:'+(cnt[k]*100/max)+'%;background:'+c+'"></i></span><span class="c">'+cnt[k]+' →</span></button>';
+    }).join("");
+  }
+  var SEVC={Critical:"var(--fail-fill)",Major:"var(--fail-fill)",Minor:"var(--block-fill)",Low:"var(--na-fill)","Not set":"#c3c8d0"};
+  var bySev=breakdown(SEVS,"sev",function(k){return SEVC[k];});
+  var byMod=breakdown(null,"module","var(--prog)");
   var top=ob.slice().sort(function(a,b){return sevRank(a)-sevRank(b) || (b.created||"").localeCompare(a.created||"");}).slice(0,5);
   var fam=D.plan.families.map(function(f){ var tt=tally(f.rows.map(function(r){return {s:rowState(r)};}));
     return '<button class="rl" type="button" data-fam="'+f.n+'"><span class="n">'+esc(f.name)+'</span>'+barHtml(tt)+'<span class="c">'+tt.done+'/'+tt.total+'</span></button>'; }).join("");
@@ -404,11 +419,15 @@ function renderDash(){
      '<p class="count" style="margin:8px 0 0">The Register has not been tested yet, so rows that need it cannot be proven.</p></section>'+
    '<section class="card pad d-bugs"><h3 class="sec">Most serious open bugs <span class="mono">'+ob.length+' open</span></h3>'+
      (top.length?top.map(function(b){return '<button class="buglink" type="button" data-bug="'+esc(b.key)+'"><span class="mono">'+esc(b.key)+'</span><span class="bt">'+esc(b.title)+'</span>'+sevTag(b.sev)+'</button>';}).join(""):'<div class="empty">No open bugs.</div>')+
-     '<button class="seeall" type="button" data-go="bugs">See all '+ob.length+' open bugs →</button></section>'+
+     '<button class="seeall" type="button" data-go="bugs">See all '+ob.length+' open bugs →</button>'+
+     '<h4 class="sub3">Open bugs by severity</h4>'+bySev+
+     '<h4 class="sub3">Open bugs by module</h4>'+byMod+'</section>'+
    '<section class="card pad d-fam"><h3 class="sec">Coverage by family</h3>'+fam+'</section>'+
   '</div>';
   $("main").querySelectorAll("[data-bug]").forEach(function(el){el.onclick=function(){ui.bug=el.dataset.bug; ui.bst="all"; go("bugs");};});
-  $("main").querySelectorAll("[data-go]").forEach(function(el){el.onclick=function(){ui.bst="Open"; go(el.dataset.go);};});
+  $("main").querySelectorAll("[data-go]").forEach(function(el){el.onclick=function(){ui.bst="Open"; ui.bsev="all"; ui.bmod="all"; ui.bug=null; go(el.dataset.go);};});
+  $("main").querySelectorAll("[data-sev]").forEach(function(el){el.onclick=function(){ui.bst="Open"; ui.bsev=el.dataset.sev; ui.bmod="all"; ui.bug=null; go("bugs");};});
+  $("main").querySelectorAll("[data-module]").forEach(function(el){el.onclick=function(){ui.bst="Open"; ui.bmod=el.dataset.module; ui.bsev="all"; ui.bug=null; go("bugs");};});
   $("main").querySelectorAll("[data-fam]").forEach(function(el){el.onclick=function(){ui.open={}; ui.open[el.dataset.fam]=1; ui.jump=el.dataset.fam; go("coverage");};});
   window.scrollTo(0,0);
 }
