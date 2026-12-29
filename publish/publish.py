@@ -417,9 +417,13 @@ def main():
         say("   Nothing new to upload.")
     else:
         git("commit", "--quiet", "-m", "Publish %s" % now.strftime("%Y-%m-%d %H:%M"))
-        if git("push", "--quiet", check=False).returncode != 0:
+        r = git("push", "--quiet", check=False)
+        if r.returncode != 0:
             git("reset", "--soft", "HEAD~1", check=False)
-            stop("upload refused - the other admin published a moment ago. Run Publish again.")
+            why = (r.stderr or r.stdout).strip()
+            if "rejected" in why or "fetch first" in why:
+                stop("upload refused - the other admin published a moment ago. Run Publish again.")
+            stop("upload failed. Nothing was published. GitHub said:\n" + why[-600:])
     st = state()
     st["plan_base"] = ver
     save_state(st)
