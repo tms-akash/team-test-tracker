@@ -122,9 +122,28 @@ h3.sec .mono{margin-left:auto}
 .rl .c{font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 button.rl{width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
 button.rl:hover{background:var(--hover)}
-.cbar{height:10px;border-radius:3px;background:var(--none-fill);overflow:hidden;display:flex}
-.cbar i{display:block;border-radius:3px}
-.sub3{font-size:13px;font-weight:700;margin:18px 0 4px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack>.grow{flex:1}
+.stiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stile{border:1px solid var(--line);border-top:4px solid var(--na-fill);border-radius:var(--r);background:#fff;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.stile:hover{background:var(--hover);border-color:var(--line2)}
+.stile .l{font-size:12.5px;color:var(--mute);font-weight:600}
+.stile .v{font-size:26px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stile .p{font-size:11.5px;color:var(--mute)}
+.stile.sv-Critical,.stile.sv-Major{border-top-color:var(--fail-fill)}.stile.sv-Critical .v,.stile.sv-Major .v{color:var(--fail)}
+.stile.sv-Minor{border-top-color:var(--block-fill)}.stile.sv-Minor .v{color:var(--block)}
+.stile.sv-Low{border-top-color:var(--na-fill)}
+.stile.sv-Not{border-top-color:#c3c8d0;border-top-style:dashed}
+.ml{display:grid;grid-template-columns:minmax(120px,240px) 40px minmax(0,1fr) 16px;align-items:center;gap:4px 12px;padding:6px 4px;border:0;border-top:1px solid var(--line);background:transparent;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ml:first-of-type{border-top:0}
+.ml:hover{background:var(--hover)}
+.ml:hover .mn{color:var(--brand)}
+.ml .mn{font-size:13.5px;font-weight:500;line-height:1.3}
+.ml .mc{font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.ml .cbar{height:6px;border-radius:3px;background:var(--none-fill);overflow:hidden}
+.ml .cbar i{display:block;height:100%;border-radius:3px;background:var(--prog)}
+.ml .ar{color:var(--mute);font-size:13px}
+@media (max-width:600px){ .stiles{grid-template-columns:repeat(2,minmax(0,1fr))} .ml{grid-template-columns:minmax(0,1fr) 36px 16px} .ml .cbar{grid-column:1/-1;grid-row:2} }
 .buglink{display:flex;align-items:center;gap:10px;padding:8px 6px;border:0;border-top:1px solid var(--line);background:transparent;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ink);border-radius:6px}
 .buglink:hover{background:var(--hover)}
 .buglink:hover .bt{color:var(--brand)}
@@ -388,18 +407,14 @@ function renderDash(){
     var tt={done:at,tried:tr,fails:fl,nb:0,blocked:0,none:l.length-at-tr-fl,total:l.length};
     return '<div class="rl"><span class="n">'+label+'</span>'+barHtml(tt)+'<span class="c">'+at+' of '+l.length+' at depth · '+(tr+at+fl)+' tried</span></div>';
   }
-  function breakdown(keys,field,color){
-    var cnt={}; ob.forEach(function(b){cnt[b[field]]=(cnt[b[field]]||0)+1;});
-    var ks=keys||Object.keys(cnt).sort(function(a,b){return (a==="Not set")-(b==="Not set") || cnt[b]-cnt[a];});
-    var max=Math.max.apply(null,ks.map(function(k){return cnt[k]||0;}).concat([1]));
-    return ks.filter(function(k){return cnt[k];}).map(function(k){
-      var c=typeof color==="function"?color(k):color;
-      return '<button class="rl" type="button" data-'+field+'="'+esc(k)+'"><span class="n">'+esc(k)+'</span><span class="cbar"><i style="width:'+(cnt[k]*100/max)+'%;background:'+c+'"></i></span><span class="c">'+cnt[k]+' →</span></button>';
-    }).join("");
-  }
-  var SEVC={Critical:"var(--fail-fill)",Major:"var(--fail-fill)",Minor:"var(--block-fill)",Low:"var(--na-fill)","Not set":"#c3c8d0"};
-  var bySev=breakdown(SEVS,"sev",function(k){return SEVC[k];});
-  var byMod=breakdown(null,"module","var(--prog)");
+  var sc={}; ob.forEach(function(b){sc[b.sev]=(sc[b.sev]||0)+1;});
+  var bySev=SEVS.filter(function(k){return sc[k];}).map(function(k){
+    return '<button class="stile sv-'+sevKey(k)+'" type="button" data-sev="'+esc(k)+'"><div class="l">'+esc(k)+'</div><div class="v">'+sc[k]+'</div><div class="p">'+Math.round(sc[k]*100/Math.max(ob.length,1))+'% of open</div></button>';}).join("");
+  var mc={}; ob.forEach(function(b){mc[b.module]=(mc[b.module]||0)+1;});
+  var mods=Object.keys(mc).sort(function(a,b){return (a==="Not set")-(b==="Not set") || mc[b]-mc[a] || a.localeCompare(b);});
+  var mmax=Math.max.apply(null,mods.map(function(k){return mc[k];}).concat([1]));
+  var byMod=mods.map(function(k){
+    return '<button class="ml" type="button" data-module="'+esc(k)+'"><span class="mn">'+esc(k)+'</span><span class="mc">'+mc[k]+'</span><span class="cbar"><i style="width:'+(mc[k]*100/mmax)+'%"></i></span><span class="ar">→</span></button>';}).join("");
   var top=ob.slice().sort(function(a,b){return sevRank(a)-sevRank(b) || (b.created||"").localeCompare(a.created||"");}).slice(0,5);
   var fam=D.plan.families.map(function(f){ var tt=tally(f.rows.map(function(r){return {s:rowState(r)};}));
     return '<button class="rl" type="button" data-fam="'+f.n+'"><span class="n">'+esc(f.name)+'</span>'+barHtml(tt)+'<span class="c">'+tt.done+'/'+tt.total+'</span></button>'; }).join("");
@@ -417,11 +432,11 @@ function renderDash(){
    '<section class="card pad d-risk"><h3 class="sec">Progress by risk</h3>'+risk+'</section>'+
    '<section class="card pad d-side"><h3 class="sec">Backoffice and Register</h3>'+side("nb","b","Backoffice")+side("nr","r","Register")+
      '<p class="count" style="margin:8px 0 0">The Register has not been tested yet, so rows that need it cannot be proven.</p></section>'+
-   '<section class="card pad d-bugs"><h3 class="sec">Most serious open bugs <span class="mono">'+ob.length+' open</span></h3>'+
+   '<div class="d-bugs stack"><section class="card pad"><h3 class="sec">Most serious open bugs <span class="mono">'+ob.length+' open</span></h3>'+
      (top.length?top.map(function(b){return '<button class="buglink" type="button" data-bug="'+esc(b.key)+'"><span class="mono">'+esc(b.key)+'</span><span class="bt">'+esc(b.title)+'</span>'+sevTag(b.sev)+'</button>';}).join(""):'<div class="empty">No open bugs.</div>')+
-     '<button class="seeall" type="button" data-go="bugs">See all '+ob.length+' open bugs →</button>'+
-     '<h4 class="sub3">Open bugs by severity</h4>'+bySev+
-     '<h4 class="sub3">Open bugs by module</h4>'+byMod+'</section>'+
+     '<button class="seeall" type="button" data-go="bugs">See all '+ob.length+' open bugs →</button></section>'+
+     '<section class="card pad"><h3 class="sec">Open bugs by severity <span class="mono">'+ob.length+' open</span></h3><div class="stiles">'+bySev+'</div></section>'+
+     '<section class="card pad grow"><h3 class="sec">Open bugs by module <span class="mono">'+mods.length+' modules</span></h3>'+byMod+'</section></div>'+
    '<section class="card pad d-fam"><h3 class="sec">Coverage by family</h3>'+fam+'</section>'+
   '</div>';
   $("main").querySelectorAll("[data-bug]").forEach(function(el){el.onclick=function(){ui.bug=el.dataset.bug; ui.bst="all"; go("bugs");};});
