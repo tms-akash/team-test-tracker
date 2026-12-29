@@ -1,3 +1,10 @@
 dev/
 legacy-artifact.html
 imports/
+
+# kept on each admin's laptop only - never uploaded
+publish/settings.local.json
+publish/.state.json
+publish/zoho.py
+publish/work/
+__pycache__/
